@@ -1,55 +1,59 @@
 # Kommando – Command Palette
 
-Ctrl+K per Nextcloud: cerca e agisci su file, persone, Talk, Calendario, Deck, Note e attività dalla tastiera.
+Ctrl+K for Nextcloud: search and act on files, people, Talk, Calendar, Deck, Notes and tasks from the keyboard.
 
-![Kommando in azione](docs/kommando-demo.gif)
+![Kommando in action](docs/kommando-demo.gif)
 
-## Cosa fa
+## What it does
 
-Premi **Ctrl+K** (⌘K su Mac) in qualsiasi pagina di Nextcloud. Digiti cosa vuoi e lo esegui con Invio:
+Press **Ctrl+K** (⌘K on a Mac) on any Nextcloud page. Type what you want and run it with Enter:
 
-- **File** – cerca, apri, apri la cartella, condividi con persone/gruppi/link, copia il link, crea cartelle e documenti, sposta, rinomina, preferiti, tag.
-- **Persone** – cerca colleghi, vedi lo stato, scrivi in Talk, chiama, invia una mail, condividi un file.
-- **Talk** – apri una conversazione, invia un messaggio (con anteprima), avvia una chiamata, crea un gruppo, condividi un file.
-- **Calendario** – “riunione con Anna domani alle 10 per 1 ora in sala Blu”: verifica la disponibilità, crea l'evento e invita.
-- **Attività, Deck, Note** – “compito: chiamare Bianchi venerdì !alta”, “card: offerta Bianchi in Vendite/Da fare”, “nota: idee riunione …”.
-- **Stato** – “in riunione per 1 ora”, “non disturbare fino alle 14:00”.
-- **Navigazione e impostazioni** – apri qualsiasi app o pagina di impostazioni.
-- **Utility** – calcolatrice, conversioni, copia negli appunti.
-- **Admin** – crea/disabilita utenti, aggiungi ai gruppi, abilita app, apri i log, sempre con doppia conferma.
+- **Files** – search, open, open the containing folder, share with people/groups/links, copy the link, create folders and documents, move, rename, favorite, tag.
+- **People** – find colleagues, see their status, message them in Talk, call, send an email, share a file.
+- **Talk** – open a conversation, send a message (with preview), start a call, create a group, share a file.
+- **Calendar** – “meeting with Anna tomorrow at 10 for 1 hour in room Blue”: checks availability, creates the event and invites.
+- **Tasks, Deck, Notes** – “task: call Bianchi on Friday !high”, “card: Bianchi offer in Sales/To do”, “note: meeting ideas …”.
+- **Status** – “in a meeting for 1 hour”, “do not disturb until 14:00”.
+- **Navigation and settings** – open any app or settings page.
+- **Utilities** – calculator, unit and date conversions, copy to clipboard.
+- **Admin** – create/disable users, add to groups, enable apps, open the logs, always with a double confirmation.
 
-## Installazione
+Natural-language input works in Italian, German, English, French and Spanish.
 
-Copia la cartella dell'app in `custom_apps/kommando` e abilitala:
+## Installation
+
+Copy the app folder to `custom_apps/kommando` and enable it:
 
 ```bash
 cd /var/www/html/custom_apps
-tar xzf kommando-0.2.0.tar.gz
+tar xzf kommando-0.3.1.tar.gz
 chown -R www-data:www-data kommando
 php occ app:enable kommando
 ```
 
-Requisiti: Nextcloud 31–35, PHP 8.1+.
+Requirements: Nextcloud 31–35, PHP 8.1+.
 
-## Sviluppo
+## Development
 
 ```bash
 npm install
 npm run build      # js/kommando-boot.js + js/kommando-palette.js
-npm test           # test del parser
-bin/pack.sh        # dist/kommando-<versione>.tar.gz
+npm test           # parser tests
+bin/pack.sh        # dist/kommando-<version>.tar.gz
 bin/deploy.sh root@host
 ```
 
-Il boot script pesa ~1,7 KB gzip e viene caricato su ogni pagina da utente autenticato; la palette (~57 KB gzip) viene caricata solo al primo Ctrl+K e poi resta in cache.
+The boot script is ~1.7 KB gzipped and is loaded on every authenticated page; the palette (~58 KB gzipped) is loaded on the first Ctrl+K only and is then cached.
 
-## Sicurezza
+Other apps can add commands through `window.OCA.Kommando.registerCommand` and the PHP `RegisterCommandsEvent`; see [`docs/API.md`](docs/API.md) and [`docs/demo-commands.js`](docs/demo-commands.js).
 
-- Solo API ufficiali di Nextcloud, con i permessi dell'utente autenticato.
-- Le azioni distruttive o esterne mostrano un'anteprima e richiedono una seconda conferma.
-- AI opzionale: se l'istanza offre un provider di text generation, il prefisso `!` propone un comando; niente viene eseguito senza conferma.
-- Nessun dato lascia il server. Vedi `docs/API.md`.
+## Security
 
-## Licenza
+- Official Nextcloud APIs only, with the permissions of the signed-in user.
+- Destructive or external actions show a preview and require a second confirmation.
+- Optional AI: if the instance offers a text-generation provider, the `!` prefix suggests a command; nothing runs without confirmation.
+- No data leaves your server. See `docs/API.md`.
+
+## License
 
 AGPL-3.0-or-later.
