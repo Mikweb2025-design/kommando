@@ -1,0 +1,19 @@
+# Changelog
+
+## 0.2.0 – 2026-12-12
+
+- New glass/aurora design (light and dark), keycaps, animated selection.
+- Fixes found testing on a live server: tasks (CalDAV VTODO, first-run list creation now checked), share form submit, user status (`statusType`), calendar event creation, time zone and group lookups on Nextcloud 35.
+- Italian and German translations, 161 parser tests, `docs/API.md` and demo integrations (Company Brain, Paperflow, Recall, Rewind).
+- `window.OCA.Kommando` available from the boot script before the palette is first opened.
+
+## 0.1.0 – 2026-12-11
+
+- First release.
+- Command palette with Ctrl+K / ⌘K and Ctrl+Shift+K, header button and mobile full-screen layout.
+- Search across files, people, Talk, Calendar, Deck, Notes, apps and settings.
+- Deterministic commands: new meeting (with free/busy), task, note, Deck card, status, share, Talk message and call, mail composer, folder and document creation.
+- Local natural-language parser for Italian, German, English, French and Spanish.
+- Optional AI step through the Nextcloud text-generation provider, with confirmation and rate limiting.
+- Public JS and PHP APIs for other apps (`window.OCA.Kommando.registerCommand`, `RegisterCommandsEvent`).
+- Admin and personal settings, group gating, undo toast.

@@ -1,0 +1,29 @@
+{
+  "name": "kommando",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Ctrl+K command palette for Nextcloud",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "build": "npm run build:boot && npm run build:palette",
+    "build:boot": "KOMMANDO_ENTRY=boot vite build",
+    "build:palette": "KOMMANDO_ENTRY=palette vite build",
+    "watch": "KOMMANDO_ENTRY=palette vite build --watch",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint:php": "find lib appinfo -name '*.php' -print0 | xargs -0 -n1 php -l"
+  },
+  "dependencies": {
+    "@nextcloud/auth": "^2.5.0",
+    "@nextcloud/axios": "^2.5.1",
+    "@nextcloud/l10n": "^3.4.0",
+    "@nextcloud/router": "^3.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^4.0.16"
+  }
+}

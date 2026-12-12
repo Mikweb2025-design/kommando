@@ -1,0 +1,896 @@
+/**
+ * Kommando – all styles are scoped under #kommando-root so nothing leaks into
+ * the host app.
+ *
+ * Design: a floating "spotlight" surface. Frosted glass, a soft aurora that
+ * borrows the instance accent colour, crisp keycaps and a gradient selection.
+ * Everything degrades to plain CSS variables when color-mix is unavailable.
+ */
+
+#kommando-root {
+	--kommando-radius: 22px;
+	--kommando-radius-sm: 12px;
+	--kommando-bg: var(--color-main-background, #fff);
+	--kommando-panel: var(--color-background-dark, #f5f5f7);
+	--kommando-text: var(--color-main-text, #1b1b1f);
+	--kommando-muted: var(--color-text-maxcontrast, #6b6b76);
+	--kommando-border: var(--color-border, rgba(0, 0, 0, 0.12));
+	--kommando-accent: var(--color-primary-element, #0082c9);
+	--kommando-accent-text: var(--color-primary-element-text, #fff);
+	--kommando-accent-2: #8b5cf6;
+	--kommando-danger: var(--color-error, #c0392b);
+	--kommando-glass: var(--kommando-bg);
+	--kommando-hairline: var(--kommando-border);
+	--kommando-ease: cubic-bezier(0.16, 1, 0.3, 1);
+	font-size: 15px;
+	line-height: 1.45;
+	color: var(--kommando-text);
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+}
+
+@supports (color: color-mix(in oklab, red, blue)) {
+	#kommando-root {
+		--kommando-glass: color-mix(in srgb, var(--kommando-bg) 82%, transparent);
+		--kommando-hairline: color-mix(in srgb, var(--kommando-accent) 16%, var(--kommando-border));
+		--kommando-accent-2: color-mix(in oklab, var(--kommando-accent) 58%, #8b5cf6);
+		--kommando-glow: color-mix(in srgb, var(--kommando-accent) 38%, transparent);
+		--kommando-accent-soft: color-mix(in srgb, var(--kommando-accent) 12%, transparent);
+	}
+}
+
+#kommando-root {
+	--kommando-glow: rgba(0, 130, 201, 0.32);
+	--kommando-accent-soft: rgba(0, 130, 201, 0.1);
+}
+
+#kommando-root[hidden] {
+	display: none !important;
+}
+
+#kommando-root.kommando {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	font-family: var(--font-face, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif);
+}
+
+/* Backdrop ---------------------------------------------------------- */
+
+#kommando-root .kommando__backdrop {
+	position: absolute;
+	inset: 0;
+	background:
+		radial-gradient(120% 90% at 50% -10%, color-mix(in srgb, var(--kommando-accent) 22%, transparent), transparent 60%),
+		rgba(9, 12, 20, 0.55);
+	backdrop-filter: blur(10px) saturate(120%);
+	-webkit-backdrop-filter: blur(10px) saturate(120%);
+	opacity: 0;
+	transition: opacity 0.22s ease;
+}
+
+#kommando-root.is-open .kommando__backdrop {
+	opacity: 1;
+}
+
+/* Dialog ------------------------------------------------------------ */
+
+#kommando-root .kommando__dialog {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: min(920px, calc(100vw - 40px));
+	max-height: min(680px, calc(100vh - 88px));
+	margin-top: min(12vh, 104px);
+	background: var(--kommando-glass);
+	border: 1px solid var(--kommando-hairline);
+	border-radius: var(--kommando-radius);
+	box-shadow:
+		0 40px 100px -20px rgba(0, 0, 0, 0.55),
+		0 12px 32px -8px rgba(0, 0, 0, 0.3),
+		0 0 0 1px color-mix(in srgb, var(--kommando-bg) 45%, transparent) inset,
+		0 0 80px -20px var(--kommando-glow);
+	backdrop-filter: blur(26px) saturate(150%);
+	-webkit-backdrop-filter: blur(26px) saturate(150%);
+	overflow: hidden;
+	isolation: isolate;
+	transform: translateY(-14px) scale(0.97);
+	opacity: 0;
+	transition:
+		transform 0.34s var(--kommando-ease),
+		opacity 0.2s ease;
+}
+
+#kommando-root.is-open .kommando__dialog {
+	transform: translateY(0) scale(1);
+	opacity: 1;
+}
+
+/* Decorative aurora inside the dialog. Purely cosmetic. */
+#kommando-root .kommando__aura {
+	position: absolute;
+	inset: -40% -10% auto -10%;
+	height: 320px;
+	z-index: -1;
+	pointer-events: none;
+	background:
+		radial-gradient(42% 60% at 18% 20%, color-mix(in srgb, var(--kommando-accent) 40%, transparent), transparent 70%),
+		radial-gradient(38% 55% at 68% 8%, color-mix(in srgb, var(--kommando-accent-2) 34%, transparent), transparent 70%),
+		radial-gradient(30% 45% at 92% 30%, color-mix(in srgb, #f59e0b 22%, transparent), transparent 70%);
+	filter: blur(28px) saturate(130%);
+	opacity: 0;
+	transition: opacity 0.5s ease;
+}
+
+#kommando-root.is-open .kommando__aura {
+	opacity: 0.75;
+	animation: kommando-aurora 16s ease-in-out infinite alternate;
+}
+
+@keyframes kommando-aurora {
+	0% {
+		transform: translate3d(-2%, 0, 0) scale(1);
+	}
+	50% {
+		transform: translate3d(3%, 2%, 0) scale(1.06);
+	}
+	100% {
+		transform: translate3d(-1%, 4%, 0) scale(1.02);
+	}
+}
+
+#kommando-root .kommando__sr-only {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* Search bar -------------------------------------------------------- */
+
+#kommando-root .kommando__search {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 13px;
+	padding: 18px 20px;
+	border-bottom: 1px solid var(--kommando-border);
+	background: linear-gradient(
+		to bottom,
+		color-mix(in srgb, var(--kommando-bg) 60%, transparent),
+		transparent
+	);
+}
+
+#kommando-root .kommando__prefix {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 38px;
+	height: 38px;
+	border-radius: 12px;
+	background: linear-gradient(
+		145deg,
+		color-mix(in srgb, var(--kommando-accent) 92%, #fff),
+		var(--kommando-accent-2)
+	);
+	color: var(--kommando-accent-text);
+	font-size: 17px;
+	font-weight: 700;
+	flex: 0 0 auto;
+	box-shadow:
+		0 6px 16px -4px var(--kommando-glow),
+		inset 0 1px 0 rgba(255, 255, 255, 0.35);
+	transition: transform 0.24s var(--kommando-ease), box-shadow 0.24s ease;
+}
+
+#kommando-root .kommando__search:focus-within .kommando__prefix {
+	transform: translateY(-1px) rotate(-4deg) scale(1.04);
+	box-shadow:
+		0 10px 24px -6px var(--kommando-glow),
+		inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+#kommando-root .kommando__input {
+	flex: 1 1 auto;
+	min-width: 0;
+	border: 0 !important;
+	outline: 0 !important;
+	box-shadow: none !important;
+	background: transparent !important;
+	color: var(--kommando-text) !important;
+	font-size: 19px !important;
+	font-weight: 500 !important;
+	letter-spacing: -0.012em;
+	line-height: 1.35 !important;
+	padding: 6px 2px !important;
+	height: auto !important;
+	margin: 0 !important;
+	caret-color: var(--kommando-accent);
+}
+
+#kommando-root .kommando__input::placeholder {
+	color: var(--kommando-muted);
+	opacity: 0.75;
+	font-weight: 400;
+}
+
+#kommando-root .kommando__esc {
+	flex: 0 0 auto;
+	font-family: inherit;
+	font-size: 10.5px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--kommando-muted);
+	border: 1px solid var(--kommando-border);
+	border-radius: 7px;
+	padding: 4px 8px;
+	background: color-mix(in srgb, var(--kommando-panel) 70%, transparent);
+	box-shadow: 0 1px 0 color-mix(in srgb, var(--kommando-text) 12%, transparent);
+}
+
+/* Body -------------------------------------------------------------- */
+
+#kommando-root .kommando__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+	min-height: 0;
+	flex: 1 1 auto;
+	overflow: hidden;
+}
+
+#kommando-root .kommando__list {
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 10px 10px 12px 12px;
+	min-height: 120px;
+	max-height: min(520px, calc(100vh - 236px));
+	scrollbar-width: thin;
+	scrollbar-color: color-mix(in srgb, var(--kommando-muted) 30%, transparent) transparent;
+	mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);
+	-webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);
+}
+
+#kommando-root .kommando__group {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 10px 5px;
+	font-size: 10.5px;
+	font-weight: 800;
+	letter-spacing: 0.11em;
+	text-transform: uppercase;
+	color: var(--kommando-muted);
+	user-select: none;
+}
+
+#kommando-root .kommando__group::after {
+	content: '';
+	flex: 1 1 auto;
+	height: 1px;
+	background: linear-gradient(
+		to right,
+		color-mix(in srgb, var(--kommando-border) 80%, transparent),
+		transparent
+	);
+}
+
+#kommando-root .kommando__item {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 9px 12px;
+	border-radius: var(--kommando-radius-sm);
+	cursor: pointer;
+	user-select: none;
+	outline: none;
+	transition:
+		background 0.16s ease,
+		box-shadow 0.2s ease,
+		transform 0.2s var(--kommando-ease);
+}
+
+#kommando-root .kommando__item.is-selected {
+	background:
+		linear-gradient(
+			135deg,
+			color-mix(in srgb, var(--kommando-accent) 92%, #fff) 0%,
+			var(--kommando-accent-2) 100%
+		);
+	background-color: var(--kommando-accent);
+	color: var(--kommando-accent-text);
+	box-shadow:
+		0 10px 28px -10px var(--kommando-glow),
+		inset 0 1px 0 rgba(255, 255, 255, 0.28);
+	transform: translateX(2px);
+}
+
+#kommando-root .kommando__item.is-selected::before {
+	content: '';
+	position: absolute;
+	left: -6px;
+	top: 50%;
+	width: 3px;
+	height: 22px;
+	transform: translateY(-50%);
+	border-radius: 99px;
+	background: var(--kommando-accent-2);
+	box-shadow: 0 0 12px var(--kommando-accent-2);
+}
+
+#kommando-root .kommando__item.is-selected .kommando__subtitle,
+#kommando-root .kommando__item.is-selected .kommando__danger {
+	color: var(--kommando-accent-text);
+	opacity: 0.8;
+}
+
+#kommando-root .kommando__item mark {
+	background: transparent;
+	color: inherit;
+	font-weight: 800;
+	text-decoration: underline;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 3px;
+}
+
+#kommando-root .kommando__icon {
+	flex: 0 0 auto;
+	width: 34px;
+	height: 34px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 17px;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--kommando-panel) 75%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kommando-border) 70%, transparent);
+	transition: background 0.16s ease, transform 0.2s var(--kommando-ease);
+}
+
+#kommando-root .kommando__item.is-selected .kommando__icon {
+	background: rgba(255, 255, 255, 0.2);
+	box-shadow:
+		inset 0 0 0 1px rgba(255, 255, 255, 0.3),
+		0 4px 10px -4px rgba(0, 0, 0, 0.35);
+	transform: scale(1.04);
+}
+
+#kommando-root .kommando__text {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+
+#kommando-root .kommando__title {
+	font-size: 14.5px;
+	font-weight: 600;
+	letter-spacing: -0.005em;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+#kommando-root .kommando__subtitle {
+	font-size: 12.5px;
+	color: var(--kommando-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+#kommando-root .kommando__badge {
+	flex: 0 0 auto;
+	font-size: 9.5px;
+	font-weight: 800;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+	padding: 3px 7px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--kommando-panel) 80%, transparent);
+	color: var(--kommando-muted);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kommando-border) 80%, transparent);
+}
+
+#kommando-root .kommando__item.is-selected .kommando__badge {
+	background: rgba(255, 255, 255, 0.22);
+	color: var(--kommando-accent-text);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
+#kommando-root .kommando__danger {
+	flex: 0 0 auto;
+	font-size: 13px;
+	color: var(--kommando-muted);
+}
+
+/* Preview ----------------------------------------------------------- */
+
+#kommando-root .kommando__preview {
+	position: relative;
+	border-left: 1px solid var(--kommando-border);
+	background:
+		radial-gradient(120% 80% at 100% 0%, var(--kommando-accent-soft), transparent 60%),
+		color-mix(in srgb, var(--kommando-panel) 55%, transparent);
+	padding: 20px;
+	overflow-y: auto;
+	max-height: min(520px, calc(100vh - 236px));
+	display: flex;
+	flex-direction: column;
+	gap: 11px;
+	scrollbar-width: thin;
+}
+
+#kommando-root .kommando__preview-empty {
+	margin: auto;
+	text-align: center;
+	color: var(--kommando-muted);
+	font-size: 12.5px;
+	max-width: 220px;
+	line-height: 1.55;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+}
+
+#kommando-root .kommando__preview-empty p {
+	margin: 0;
+}
+
+#kommando-root .kommando__preview-empty-mark {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 54px;
+	height: 54px;
+	border-radius: 18px;
+	font-size: 24px;
+	font-weight: 700;
+	color: var(--kommando-accent);
+	background:
+		linear-gradient(145deg, color-mix(in srgb, var(--kommando-bg) 90%, transparent), transparent);
+	box-shadow:
+		inset 0 0 0 1px color-mix(in srgb, var(--kommando-accent) 22%, var(--kommando-border)),
+		0 18px 36px -22px var(--kommando-glow);
+}
+
+#kommando-root .kommando__preview-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 6px;
+}
+
+#kommando-root .kommando__preview-icon {
+	width: 42px;
+	height: 42px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 22px;
+	border-radius: 13px;
+	background:
+		linear-gradient(145deg, color-mix(in srgb, var(--kommando-bg) 85%, transparent), transparent);
+	box-shadow:
+		inset 0 0 0 1px color-mix(in srgb, var(--kommando-accent) 18%, var(--kommando-border)),
+		0 8px 20px -12px var(--kommando-glow);
+}
+
+#kommando-root .kommando__preview-title {
+	margin: 0;
+	font-size: 16.5px;
+	font-weight: 700;
+	letter-spacing: -0.015em;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+}
+
+#kommando-root .kommando__preview-row {
+	display: grid;
+	grid-template-columns: 96px minmax(0, 1fr);
+	gap: 10px;
+	font-size: 13px;
+	padding: 2px 0;
+}
+
+#kommando-root .kommando__preview-label {
+	font-size: 10.5px;
+	font-weight: 700;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+	color: var(--kommando-muted);
+	padding-top: 2px;
+}
+
+#kommando-root .kommando__preview-value {
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+
+#kommando-root .kommando__preview-value.is-strong {
+	font-weight: 700;
+}
+
+#kommando-root .kommando__preview-value.is-danger {
+	color: var(--kommando-danger);
+	font-weight: 700;
+}
+
+#kommando-root .kommando__preview-note {
+	margin-top: auto;
+	padding-top: 14px;
+	font-size: 11.5px;
+	color: var(--kommando-muted);
+	border-top: 1px dashed color-mix(in srgb, var(--kommando-border) 80%, transparent);
+}
+
+/* Footer ------------------------------------------------------------ */
+
+#kommando-root .kommando__footer {
+	display: flex;
+	align-items: center;
+	gap: 15px;
+	padding: 11px 20px;
+	border-top: 1px solid var(--kommando-border);
+	background: color-mix(in srgb, var(--kommando-panel) 45%, transparent);
+	font-size: 11.5px;
+	color: var(--kommando-muted);
+	flex-wrap: wrap;
+}
+
+#kommando-root .kommando__footer kbd {
+	font-family: inherit;
+	font-size: 10.5px;
+	font-weight: 700;
+	border: 1px solid var(--kommando-border);
+	border-radius: 6px;
+	padding: 1px 5px;
+	background: color-mix(in srgb, var(--kommando-bg) 70%, transparent);
+	box-shadow: 0 1.5px 0 color-mix(in srgb, var(--kommando-text) 14%, transparent);
+	margin-right: 3px;
+}
+
+#kommando-root .kommando__prefix-hint {
+	margin-left: auto;
+}
+
+/* Confirm ----------------------------------------------------------- */
+
+#kommando-root .kommando__confirm {
+	padding: 12px;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+#kommando-root .kommando__confirm-head {
+	display: flex;
+	align-items: center;
+	gap: 11px;
+}
+
+#kommando-root .kommando__confirm-head h3 {
+	margin: 0;
+	font-size: 16.5px;
+	font-weight: 700;
+}
+
+#kommando-root .kommando__confirm .kommando__preview-row {
+	padding: 0 4px;
+}
+
+#kommando-root .kommando__confirm-actions {
+	display: flex;
+	gap: 9px;
+	flex-wrap: wrap;
+	margin-top: 6px;
+}
+
+#kommando-root .kommando__btn {
+	font-family: inherit;
+	font-size: 13px;
+	font-weight: 650;
+	border-radius: 10px;
+	padding: 10px 18px;
+	border: 1px solid var(--kommando-border);
+	background: color-mix(in srgb, var(--kommando-bg) 70%, transparent);
+	color: var(--kommando-text);
+	cursor: pointer;
+	transition: background 0.16s ease, transform 0.16s var(--kommando-ease), box-shadow 0.16s ease;
+}
+
+#kommando-root .kommando__btn:hover {
+	background: color-mix(in srgb, var(--kommando-panel) 85%, transparent);
+	transform: translateY(-1px);
+}
+
+#kommando-root .kommando__btn--primary {
+	background: linear-gradient(
+		135deg,
+		color-mix(in srgb, var(--kommando-accent) 92%, #fff),
+		var(--kommando-accent-2)
+	);
+	border-color: transparent;
+	color: var(--kommando-accent-text);
+	box-shadow: 0 10px 24px -8px var(--kommando-glow);
+}
+
+#kommando-root .kommando__btn--primary:hover {
+	background:
+		linear-gradient(135deg, color-mix(in srgb, var(--kommando-accent) 92%, #fff), var(--kommando-accent-2));
+	filter: brightness(1.05);
+	box-shadow: 0 14px 30px -8px var(--kommando-glow);
+}
+
+#kommando-root .kommando__btn:focus-visible {
+	outline: 2px solid var(--kommando-accent);
+	outline-offset: 2px;
+}
+
+/* Form -------------------------------------------------------------- */
+
+#kommando-root .kommando__form {
+	display: flex;
+	flex-direction: column;
+	gap: 13px;
+	padding: 10px;
+}
+
+#kommando-root .kommando__form-title {
+	margin: 4px 4px 0;
+	font-size: 16px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+
+#kommando-root .kommando__field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+#kommando-root .kommando__field-label {
+	font-size: 10.5px;
+	font-weight: 800;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--kommando-muted);
+}
+
+#kommando-root .kommando__control {
+	width: 100%;
+	font-family: inherit;
+	font-size: 14px;
+	line-height: 1.4;
+	padding: 10px 12px;
+	border-radius: 10px;
+	border: 1px solid var(--kommando-border);
+	background: color-mix(in srgb, var(--kommando-bg) 80%, transparent);
+	color: var(--kommando-text);
+	box-sizing: border-box;
+	transition: box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+#kommando-root .kommando__control:focus {
+	outline: none;
+	border-color: var(--kommando-accent);
+	box-shadow: 0 0 0 3px var(--kommando-accent-soft);
+}
+
+#kommando-root .kommando__suggestions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+#kommando-root .kommando__suggestions:empty {
+	display: none;
+}
+
+#kommando-root .kommando__suggestion {
+	font-family: inherit;
+	font-size: 12px;
+	font-weight: 500;
+	padding: 5px 10px;
+	border-radius: 999px;
+	border: 1px solid color-mix(in srgb, var(--kommando-border) 80%, transparent);
+	background: color-mix(in srgb, var(--kommando-panel) 60%, transparent);
+	color: var(--kommando-text);
+	cursor: pointer;
+	transition: border-color 0.16s ease, transform 0.16s var(--kommando-ease);
+}
+
+#kommando-root .kommando__suggestion:hover {
+	border-color: var(--kommando-accent);
+	transform: translateY(-1px);
+}
+
+/* Toast ------------------------------------------------------------- */
+
+.kommando__toast {
+	--kommando-bg: var(--color-main-background, #fff);
+	--kommando-text: var(--color-main-text, #1b1b1f);
+	--kommando-muted: var(--color-text-maxcontrast, #6b6b76);
+	--kommando-border: var(--color-border, rgba(0, 0, 0, 0.12));
+	--kommando-accent: var(--color-primary-element, #0082c9);
+	--kommando-accent-2: color-mix(in oklab, var(--kommando-accent) 58%, #8b5cf6);
+	--kommando-hairline: color-mix(in srgb, var(--kommando-accent) 16%, var(--kommando-border));
+	--kommando-danger: var(--color-error, #c0392b);
+	position: fixed;
+	left: 50%;
+	bottom: max(28px, env(safe-area-inset-bottom, 0px));
+	z-index: 1000001;
+	transform: translateX(-50%);
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	max-width: min(560px, calc(100vw - 40px));
+	padding: 13px 18px 13px 20px;
+	border-radius: 14px;
+	background: color-mix(in srgb, var(--kommando-bg) 90%, transparent);
+	color: var(--kommando-text);
+	border: 1px solid var(--kommando-hairline);
+	box-shadow:
+		0 24px 50px -12px rgba(0, 0, 0, 0.45),
+		inset 0 1px 0 color-mix(in srgb, #fff 25%, transparent);
+	backdrop-filter: blur(18px) saturate(150%);
+	-webkit-backdrop-filter: blur(18px) saturate(150%);
+	font-size: 13.5px;
+	font-weight: 500;
+	z-index: 5;
+	animation: kommando-toast-in 0.28s var(--kommando-ease);
+}
+
+.kommando__toast::before {
+	content: '';
+	position: absolute;
+	left: 0;
+	top: 10px;
+	bottom: 10px;
+	width: 3px;
+	border-radius: 99px;
+	background: linear-gradient(var(--kommando-accent), var(--kommando-accent-2));
+}
+
+.kommando__toast.is-error::before {
+	background: var(--kommando-danger);
+}
+
+.kommando__toast.is-error {
+	border-color: color-mix(in srgb, var(--kommando-danger) 55%, var(--kommando-border));
+}
+
+.kommando__toast-text {
+	overflow-wrap: anywhere;
+}
+
+.kommando__toast-undo {
+	font-family: inherit;
+	font-size: 13px;
+	font-weight: 800;
+	border: 0;
+	background: transparent;
+	color: var(--kommando-accent);
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+@keyframes kommando-toast-in {
+	from {
+		opacity: 0;
+		transform: translate(-50%, 12px) scale(0.97);
+	}
+	to {
+		opacity: 1;
+		transform: translate(-50%, 0) scale(1);
+	}
+}
+
+/* Header button ----------------------------------------------------- */
+
+.header-right .kommando-header-button,
+.header-end .kommando-header-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	cursor: pointer;
+	border-radius: 10px;
+}
+
+.header-right .kommando-header-button:hover,
+.header-end .kommando-header-button:hover {
+	background-color: var(--color-background-hover, rgba(0, 0, 0, 0.06));
+}
+
+/* Mobile ------------------------------------------------------------ */
+
+@media (max-width: 720px) {
+	#kommando-root.kommando {
+		align-items: stretch;
+	}
+
+	#kommando-root .kommando__dialog {
+		width: 100vw;
+		height: 100vh;
+		height: 100dvh;
+		max-height: none;
+		margin: 0;
+		border-radius: 0;
+		border: 0;
+		transform: translateY(10px);
+	}
+
+	#kommando-root.is-open .kommando__dialog {
+		transform: translateY(0);
+	}
+
+	#kommando-root .kommando__search {
+		padding: 16px;
+		padding-top: max(16px, env(safe-area-inset-top));
+	}
+
+	#kommando-root .kommando__body {
+		grid-template-columns: 1fr;
+		grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr);
+	}
+
+	#kommando-root .kommando__list {
+		max-height: none;
+		border-bottom: 1px solid var(--kommando-border);
+		mask-image: none;
+		-webkit-mask-image: none;
+	}
+
+	#kommando-root .kommando__preview {
+		border-left: 0;
+		max-height: none;
+		padding: 16px;
+	}
+
+	#kommando-root .kommando__preview.is-empty {
+		display: none;
+	}
+
+	#kommando-root .kommando__body:has(.kommando__preview.is-empty) {
+		grid-template-rows: minmax(0, 1fr);
+	}
+
+	#kommando-root .kommando__footer {
+		padding-bottom: max(11px, env(safe-area-inset-bottom));
+	}
+
+	#kommando-root .kommando__prefix-hint {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#kommando-root .kommando__backdrop,
+	#kommando-root .kommando__dialog,
+	#kommando-root .kommando__prefix {
+		transition: none;
+	}
+
+	#kommando-root.is-open .kommando__aura {
+		animation: none;
+	}
+}
+
+body.kommando-open {
+	overflow: hidden;
+}

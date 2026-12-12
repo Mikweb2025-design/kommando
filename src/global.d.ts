@@ -1,0 +1,46 @@
+export interface KommandoParamSpec {
+	key: string
+	label: string
+	type: 'text' | 'person' | 'file' | 'choice'
+	required?: boolean
+	placeholder?: string
+	choices?: Array<{ label: string; value: string }>
+}
+
+export interface KommandoCommand {
+	id: string
+	title: string
+	description?: string
+	icon?: string
+	keywords?: string[]
+	group?: string
+	confirm?: boolean
+	params?: KommandoParamSpec[]
+	endpoint?: string
+	method?: string
+	successMessage?: string
+	run?: (args: Record<string, string>) => Promise<{ message?: string } | void>
+}
+
+export interface KommandoApi {
+	open: () => void
+	close: () => void
+	registerCommand: (command: KommandoCommand) => void
+	refresh: () => void
+}
+
+declare global {
+	interface Window {
+		OC?: {
+			requestToken?: string
+			currentUser?: string
+			generateUrl?: (path: string) => string
+			appswebroots?: Record<string, string>
+		}
+		OCA?: Record<string, unknown> & { Kommando?: KommandoApi }
+		KommandoBoot?: { open: () => void; readonly ready: boolean }
+		__kommandoPending?: KommandoCommand[]
+	}
+}
+
+export {}

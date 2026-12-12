@@ -1,0 +1,1071 @@
+/**
+ * Kommando palette. Loaded lazily by the boot bundle on first use.
+ */
+import { translate as t } from '@nextcloud/l10n'
+import { copyToClipboard } from './api'
+import {
+	GROUP_TITLES,
+	appItems,
+	catalogItems,
+	groupItems,
+	eventItems,
+	highlightTitle,
+	itemFromAction,
+	liveItems,
+	localMatches,
+	naturalLanguageItems,
+	noteSearchItems,
+	peopleItems,
+	phpCommandItems,
+	quickItems,
+	talkRoomItems,
+	utilityItems,
+} from './commands'
+import { detectContext } from './context'
+import { escapeHtml, forget, frecency, remember } from './ranking'
+import type { AppContext, BootInfo, Item, ParamSpec, PreviewLine } from './types'
+
+type RegisterableCommand = import('./global').KommandoCommand
+
+interface State {
+	open: boolean
+	query: string
+	items: Item[]
+	filtered: Item[]
+	selected: number
+	form: { item: Item; values: Record<string, string>; specs: ParamSpec[] } | null
+	confirm: Item | null
+	loading: boolean
+	previewToken: number
+}
+
+const MAX_ITEMS = 40
+const state: State = {
+	open: false,
+	query: '',
+	items: [],
+	filtered: [],
+	selected: 0,
+	form: null,
+	confirm: null,
+	loading: false,
+	previewToken: 0,
+}
+
+let boot: BootInfo | null = null
+let ctx: AppContext = { app: '' }
+let root: HTMLElement | null = null
+let input: HTMLInputElement | null = null
+let list: HTMLElement | null = null
+let preview: HTMLElement | null = null
+let prefixLabel: HTMLElement | null = null
+let registered: RegisterableCommand[] = []
+let searchTimer: number | null = null
+let lastFocused: HTMLElement | null = null
+let eventsAdded = false
+
+/* ------------------------------------------------------------------ */
+/* Boot                                                                */
+/* ------------------------------------------------------------------ */
+
+async function ensureBoot(): Promise<BootInfo> {
+	if (boot) return boot
+	const { getBoot } = await import('./api')
+	boot = await getBoot()
+	return boot
+}
+
+function build(): void {
+	if (root) return
+	root = document.createElement('div')
+	root.id = 'kommando-root'
+	root.className = 'kommando'
+	root.hidden = true
+	root.innerHTML = `
+		<div class="kommando__backdrop" data-close></div>
+		<div class="kommando__dialog" role="dialog" aria-modal="true" aria-labelledby="kommando-title">
+			<div class="kommando__aura" aria-hidden="true"></div>
+			<h2 id="kommando-title" class="kommando__sr-only">${escapeHtml(t('kommando', 'Command palette'))}</h2>
+			<div class="kommando__search">
+				<span class="kommando__prefix" id="kommando-prefix" aria-hidden="true">⌘</span>
+				<input id="kommando-input" class="kommando__input" type="text" role="combobox"
+					aria-autocomplete="list" aria-controls="kommando-listbox" aria-expanded="true"
+					aria-activedescendant="" autocomplete="off" autocorrect="off" spellcheck="false"
+					placeholder="${escapeHtml(t('kommando', 'Search or type a command…'))}">
+				<kbd class="kommando__esc">esc</kbd>
+			</div>
+			<div class="kommando__body">
+				<div class="kommando__list" id="kommando-listbox" role="listbox" aria-label="${escapeHtml(t('kommando', 'Results'))}"></div>
+				<aside class="kommando__preview" id="kommando-preview"></aside>
+			</div>
+			<footer class="kommando__footer">
+				<span><kbd>↑</kbd><kbd>↓</kbd> ${escapeHtml(t('kommando', 'move'))}</span>
+				<span><kbd>↵</kbd> ${escapeHtml(t('kommando', 'run'))}</span>
+				<span><kbd>esc</kbd> ${escapeHtml(t('kommando', 'close'))}</span>
+				<span class="kommando__prefix-hint">${escapeHtml(t('kommando', 'Prefixes'))}: <kbd>&gt;</kbd> <kbd>@</kbd> <kbd>#</kbd> <kbd>/</kbd> <kbd>=</kbd> <kbd>!</kbd></span>
+			</footer>
+		</div>`
+	document.body.appendChild(root)
+	input = root.querySelector<HTMLInputElement>('#kommando-input')
+	list = root.querySelector<HTMLElement>('#kommando-listbox')
+	preview = root.querySelector<HTMLElement>('#kommando-preview')
+	prefixLabel = root.querySelector<HTMLElement>('#kommando-prefix')
+
+	root.querySelector('[data-close]')?.addEventListener('click', () => close())
+	input?.addEventListener('input', () => {
+		state.query = input?.value ?? ''
+		onQueryChanged()
+	})
+	input?.addEventListener('keydown', onKeydown)
+	document.addEventListener('keydown', onGlobalKeydown)
+	root.addEventListener('keydown', onTrapTab)
+	root.addEventListener('click', onListClick)
+	root.addEventListener('mousemove', onHover)
+}
+
+/* ------------------------------------------------------------------ */
+/* Open / close                                                        */
+/* ------------------------------------------------------------------ */
+
+async function open(): Promise<void> {
+	if (state.open) return
+	build()
+	lastFocused = document.activeElement as HTMLElement | null
+	state.open = true
+	state.query = ''
+	state.form = null
+	state.confirm = null
+	state.selected = 0
+	state.items = []
+	if (input) input.value = ''
+	if (root) {
+		root.hidden = false
+		requestAnimationFrame(() => root?.classList.add('is-open'))
+	}
+	document.body.classList.add('kommando-open')
+	ctx = detectContext()
+	if (prefixLabel) prefixLabel.textContent = isMac() ? '⌘' : '⌘'
+	renderList([{ id: 'kommando:loading', group: 'action', title: t('kommando', 'Loading…'), icon: '⏳' }])
+	renderPreview([])
+	input?.focus()
+	try {
+		const info = await ensureBoot()
+		state.items = quickItems(info, ctx)
+		state.filtered = state.items
+		// The user may have typed while the boot context was loading: never
+		// clobber that query with the empty-state list.
+		if (state.query.trim()) {
+			void runSearch(state.query)
+		} else {
+			render()
+		}
+		void addEventsLater()
+		void addPhpLater()
+	} catch (error) {
+		renderList([
+			{
+				id: 'kommando:error',
+				group: 'action',
+				title: t('kommando', 'Kommando is not available'),
+				subtitle: String(error),
+				icon: '⚠️',
+			},
+		])
+	}
+}
+
+function close(): void {
+	if (!state.open) return
+	state.open = false
+	root?.classList.remove('is-open')
+	window.setTimeout(() => {
+		if (!state.open && root) root.hidden = true
+	}, 160)
+	document.body.classList.remove('kommando-open')
+	lastFocused?.focus?.()
+	lastFocused = null
+}
+
+function isMac(): boolean {
+	return /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+}
+
+async function addEventsLater(): Promise<void> {
+	if (eventsAdded || !boot?.apps.calendar) return
+	eventsAdded = true
+	try {
+		const items = await eventItems(boot)
+		if (!state.open || state.query !== '' || state.form) return
+		state.items = [...state.items, ...items.slice(0, 6)]
+		state.filtered = state.items
+		render(false)
+	} catch {
+		/* ignore */
+	}
+}
+
+let phpLoaded = false
+
+async function addPhpLater(): Promise<void> {
+	if (phpLoaded) return
+	phpLoaded = true
+	try {
+		const items = await phpCommandItems()
+		if (!items.length) return
+		registered.push(
+			...items.map((item) => ({
+				id: item.id,
+				title: item.title,
+				description: item.subtitle,
+				icon: item.icon,
+				group: 'app',
+			})),
+		)
+		if (state.open && !state.form) {
+			state.items = [...catalogItems(boot as BootInfo), ...appItems(boot as BootInfo), ...items]
+			state.filtered = state.items
+			render(false)
+		}
+	} catch {
+		/* ignore */
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* Query handling                                                      */
+/* ------------------------------------------------------------------ */
+
+function onQueryChanged(): void {
+	const query = state.query
+	state.form = null
+	state.confirm = null
+	state.selected = 0
+	if (prefixLabel) prefixLabel.textContent = prefixFor(query)
+	if (query.trim() === '') {
+		state.items = quickItems(boot as BootInfo, ctx)
+		state.filtered = state.items
+		render()
+		return
+	}
+	if (searchTimer !== null) window.clearTimeout(searchTimer)
+	// Render the synchronous results immediately so the list never shows
+	// stale entries while the user is typing; the network search follows.
+	if (boot) {
+		const instant = instantItems(query, boot)
+		if (instant.length) {
+			state.items = instant.slice(0, MAX_ITEMS)
+			state.filtered = state.items
+			state.loading = false
+			render()
+		} else {
+			state.loading = true
+			state.filtered = []
+			render()
+		}
+	} else {
+		state.loading = true
+		state.filtered = []
+		render()
+	}
+	searchTimer = window.setTimeout(() => {
+		void runSearch(query)
+	}, query.startsWith('>') || query.startsWith('=') ? 30 : 140)
+}
+
+/** Synchronous results: natural language, local matches, utilities. */
+function instantItems(q: string, info: BootInfo): Item[] {
+	const natural = naturalLanguageItems(q, info, ctx)
+	const hasShare = natural.some((i) => i.id === 'action:share')
+	const local = localMatches(q, info, ctx).filter((i) => !(hasShare && i.id === 'action:share'))
+	const utils = utilityItems(q)
+	return groupItems(dedupe([...natural, ...local, ...utils]), natural[0]?.group)
+}
+
+async function runSearch(query: string): Promise<void> {
+	if (!boot) return
+	const q = query.trim()
+	let items: Item[] = []
+	try {
+		if (q.startsWith('@')) {
+			items = await peopleItems(q.slice(1))
+		} else if (q.startsWith('#')) {
+			if (boot.apps.spreed) items = await talkRoomItems(q.slice(1))
+		} else if (q.startsWith('/')) {
+			const term = q.slice(1)
+			items = (await liveItems(term, boot, ctx)).filter((i) => i.group === 'file' || i.group === 'note')
+			if (!items.length) items = await noteSearchItems(term)
+		} else if (q.startsWith('=')) {
+			items = utilityItems(q)
+		} else if (q.startsWith('!')) {
+			items = await aiItems(q.slice(1))
+		} else if (q.startsWith('>')) {
+			items = localMatches(q, boot, ctx)
+		} else {
+			const instant = instantItems(q, boot)
+			// Show the local, instant results first: the unified search can take
+			// a few hundred milliseconds and the palette must never feel stuck.
+			if (instant.length && state.query === query) {
+				state.items = instant.slice(0, MAX_ITEMS)
+				state.filtered = state.items
+				state.loading = false
+				state.selected = 0
+				render()
+			}
+			const live = await liveItems(q, boot, ctx)
+			items = groupItems(dedupe([...instant, ...live]), instant[0]?.group)
+		}
+	} catch {
+		items = []
+	}
+	if (state.query !== query && state.query.trim() !== q) {
+		if (state.query !== query) return
+	}
+	state.items = items.slice(0, MAX_ITEMS)
+	state.filtered = state.items
+	state.loading = false
+	state.selected = 0
+	render()
+}
+
+async function aiItems(text: string): Promise<Item[]> {
+	if (!boot?.settings.ai) return []
+	const prompt = text.trim()
+	if (prompt.length < 3) return []
+	const { aiParse } = await import('./api')
+	const commands = catalogItems(boot).map((c) => ({ id: c.id, title: c.title, description: c.subtitle ?? '' }))
+	const result = await aiParse(prompt, commands)
+	if (!result.ok || !result.parsed) {
+		return [
+			{
+				id: 'ai:none',
+				group: 'ai',
+				title: t('kommando', 'AI could not find a command'),
+				subtitle: result.error ? String(result.error) : t('kommando', 'Try rephrasing, or press Enter to search normally'),
+				icon: '✨',
+			},
+		]
+	}
+	const parsed = result.parsed
+	const item = parsed.command ? await itemFromAction(parsed.command, parsed.params ?? {}, boot, ctx) : null
+	if (!item) return []
+	return [
+		{
+			...item,
+			id: 'ai:' + item.id,
+			group: 'ai',
+			subtitle: parsed.summary || item.subtitle,
+			badge: 'AI',
+			weight: 200,
+		},
+	]
+}
+
+function dedupe(items: Item[]): Item[] {
+	const seen = new Set<string>()
+	const out: Item[] = []
+	for (const item of items) {
+		const key = item.id + '|' + item.title
+		if (seen.has(key)) continue
+		seen.add(key)
+		out.push(item)
+	}
+	return out
+}
+
+function prefixFor(query: string): string {
+	if (query.startsWith('>')) return '>'
+	if (query.startsWith('@')) return '@'
+	if (query.startsWith('#')) return '#'
+	if (query.startsWith('/')) return '/'
+	if (query.startsWith('=')) return '='
+	if (query.startsWith('!')) return '!'
+	return isMac() ? '⌘' : '⌘'
+}
+
+/* ------------------------------------------------------------------ */
+/* Rendering                                                           */
+/* ------------------------------------------------------------------ */
+
+function render(scroll = true): void {
+	if (state.form) {
+		renderForm()
+		return
+	}
+	if (state.confirm) {
+		renderConfirm()
+		return
+	}
+	if (!state.filtered.length) {
+		renderList(
+			state.loading
+				? [{ id: 'kommando:loading', group: 'action', title: t('kommando', 'Searching…'), icon: '⏳' }]
+				: [
+						{
+							id: 'kommando:empty',
+							group: 'action',
+							title: t('kommando', 'No results'),
+							subtitle: t('kommando', 'Try a prefix: > commands, @ people, # Talk, / files, = calculator, ! AI'),
+							icon: '🔎',
+						},
+					],
+		)
+		renderPreview([])
+		return
+	}
+	renderList(state.filtered)
+	updateSelection(state.selected, scroll)
+	void renderPreviewFor(state.filtered[state.selected])
+	if (root && input && !root.contains(document.activeElement)) {
+		input.focus({ preventScroll: true })
+	}
+}
+
+function renderList(items: Item[], query = state.query): void {
+	if (!list) return
+	const cleaned = query.replace(/^[>@#/!=]/, '').trim()
+	let html = ''
+	let lastGroup = ''
+	items.forEach((item, index) => {
+		if (item.group !== lastGroup) {
+			html += `<div class="kommando__group" role="presentation">${escapeHtml(groupTitle(item.group))}</div>`
+			lastGroup = item.group
+		}
+		const selected = index === state.selected
+		html += `<div class="kommando__item${selected ? ' is-selected' : ''}" role="option"
+			id="kommando-item-${index}" data-index="${index}" aria-selected="${selected ? 'true' : 'false'}"
+			${selected ? '' : 'tabindex="-1"'}>
+			<span class="kommando__icon" aria-hidden="true">${escapeHtml(item.icon ?? '•')}</span>
+			<span class="kommando__text">
+				<span class="kommando__title">${cleaned && item.group !== 'ai' ? highlightTitle(item, cleaned) : escapeHtml(item.title)}</span>
+				${item.subtitle ? `<span class="kommando__subtitle">${escapeHtml(item.subtitle)}</span>` : ''}
+			</span>
+			${item.badge ? `<span class="kommando__badge">${escapeHtml(item.badge)}</span>` : ''}
+			${item.confirm ? '<span class="kommando__danger" title="Asks for confirmation">↵</span>' : ''}
+		</div>`
+	})
+	list.innerHTML = html
+}
+
+function groupTitle(group: string): string {
+	const key = GROUP_TITLES[group] ?? 'Actions'
+	return t('kommando', key)
+}
+
+function onHover(event: MouseEvent): void {
+	const target = (event.target as HTMLElement).closest<HTMLElement>('.kommando__item')
+	if (!target) return
+	const index = Number(target.dataset.index)
+	if (Number.isNaN(index) || index === state.selected) return
+	updateSelection(index, false)
+	void renderPreviewFor(state.filtered[index])
+}
+
+function onListClick(event: MouseEvent): void {
+	const target = (event.target as HTMLElement).closest<HTMLElement>('.kommando__item')
+	if (target && target.dataset.index) {
+		const index = Number(target.dataset.index)
+		updateSelection(index, false)
+		void activate()
+		return
+	}
+	const action = (event.target as HTMLElement).closest<HTMLElement>('[data-action]')
+	if (action?.dataset.action === 'run') void runConfirm()
+	if (action?.dataset.action === 'cancel') cancelConfirm()
+	if (action?.dataset.action === 'back') {
+		state.form = null
+		state.confirm = null
+		render()
+		input?.focus()
+	}
+	if (action?.dataset.action === 'undo') {
+		void doUndo(action.dataset.value ?? '')
+	}
+	if (action?.dataset.action === 'fill') {
+		const field = action.dataset.field ?? ''
+		const value = action.dataset.value ?? ''
+		const fieldInput = document.getElementById('kommando-field-' + field) as HTMLInputElement | null
+		if (fieldInput) {
+			fieldInput.value = value
+			state.form!.values[field] = value
+			fieldInput.focus()
+		}
+	}
+}
+
+function updateSelection(index: number, scroll: boolean): void {
+	if (!list) return
+	const previous = list.querySelector('.kommando__item.is-selected')
+	previous?.classList.remove('is-selected')
+	previous?.setAttribute('aria-selected', 'false')
+	state.selected = index
+	const node = list.querySelector<HTMLElement>(`#kommando-item-${index}`)
+	if (node) {
+		node.classList.add('is-selected')
+		node.setAttribute('aria-selected', 'true')
+		input?.setAttribute('aria-activedescendant', node.id)
+		if (scroll) node.scrollIntoView({ block: 'nearest' })
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* Preview                                                             */
+/* ------------------------------------------------------------------ */
+
+async function renderPreviewFor(item: Item | undefined): Promise<void> {
+	if (!preview) return
+	if (!item) {
+		renderPreview([])
+		return
+	}
+	const token = ++state.previewToken
+	const lines: PreviewLine[] = typeof item.preview === 'function' ? await item.preview() : item.preview ?? []
+	if (token !== state.previewToken) return
+	renderPreview(lines, item)
+}
+
+function renderPreview(lines: PreviewLine[], item?: Item): void {
+	if (!preview) return
+	if (!item || (!lines.length && !item.run && !item.href)) {
+		preview.innerHTML = `<div class="kommando__preview-empty">
+			<span class="kommando__preview-empty-mark" aria-hidden="true">⌘</span>
+			<p>${escapeHtml(t('kommando', 'Select a result to see the details'))}</p>
+		</div>`
+		preview.classList.remove('has-content')
+		preview.classList.add('is-empty')
+		return
+	}
+	preview.classList.remove('is-empty')
+	preview.classList.add('has-content')
+	const title = escapeHtml(item.title)
+	const rows = lines
+		.map(
+			(line) => `<div class="kommando__preview-row">
+				<span class="kommando__preview-label">${escapeHtml(line.label ?? '')}</span>
+				<span class="kommando__preview-value${line.tone === 'strong' ? ' is-strong' : ''}${line.tone === 'danger' ? ' is-danger' : ''}">${escapeHtml(line.value)}</span>
+			</div>`,
+		)
+		.join('')
+	const hint = item.confirm
+		? `<div class="kommando__preview-note">${escapeHtml(t('kommando', 'Press Enter, then Enter again to confirm'))}</div>`
+		: item.params?.length
+			? `<div class="kommando__preview-note">${escapeHtml(t('kommando', 'Press Enter to configure'))}</div>`
+			: `<div class="kommando__preview-note">${escapeHtml(t('kommando', 'Press Enter to run'))}</div>`
+	preview.innerHTML = `
+		<div class="kommando__preview-head">
+			<span class="kommando__preview-icon" aria-hidden="true">${escapeHtml(item.icon ?? '•')}</span>
+			<h3 class="kommando__preview-title">${title}</h3>
+			${item.badge ? `<span class="kommando__badge">${escapeHtml(item.badge)}</span>` : ''}
+		</div>
+		${rows}
+		${hint}`
+}
+
+/* ------------------------------------------------------------------ */
+/* Keyboard                                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * If focus drifted outside the palette (host apps like the first-run wizard
+ * steal it), route the keys back to the palette so shortcuts keep working.
+ */
+function onGlobalKeydown(event: KeyboardEvent): void {
+	if (!state.open) return
+	const target = event.target as HTMLElement | null
+	if (target?.closest('#kommando-root')) return
+	if (state.form) {
+		if (event.key === 'Enter' || event.key === 'Escape') {
+			event.preventDefault()
+			onKeydown(event)
+		}
+		return
+	}
+	if (event.key === 'Escape' || event.key === 'Enter' || event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+		event.preventDefault()
+		input?.focus({ preventScroll: true })
+		onKeydown(event)
+		return
+	}
+	if (event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) {
+		input?.focus({ preventScroll: true })
+	}
+}
+
+function onKeydown(event: KeyboardEvent): void {
+	if (event.key === 'Escape') {
+		event.preventDefault()
+		if (state.form) {
+			state.form = null
+			render()
+			return
+		}
+		if (state.confirm) {
+			cancelConfirm()
+			return
+		}
+		close()
+		return
+	}
+	if (state.form) {
+		if (event.key === 'Enter') {
+			event.preventDefault()
+			void submitForm()
+		}
+		return
+	}
+	if (state.confirm) {
+		if (event.key === 'Enter') {
+			event.preventDefault()
+			void runConfirm()
+		}
+		return
+	}
+	if (event.key === 'ArrowDown' || (event.key === 'n' && event.ctrlKey)) {
+		event.preventDefault()
+		move(1)
+		return
+	}
+	if (event.key === 'ArrowUp' || (event.key === 'p' && event.ctrlKey)) {
+		event.preventDefault()
+		move(-1)
+		return
+	}
+	if (event.key === 'Tab') {
+		event.preventDefault()
+		move(event.shiftKey ? -1 : 1)
+		return
+	}
+	if (event.key === 'Enter') {
+		event.preventDefault()
+		void activate()
+	}
+}
+
+function onTrapTab(event: KeyboardEvent): void {
+	if (event.key !== 'Tab' || !state.open) return
+	const focusables = Array.from(
+		root?.querySelectorAll<HTMLElement>('input, select, textarea, button, [href], [tabindex]:not([tabindex="-1"])') ?? [],
+	).filter((el) => !el.hasAttribute('disabled') && el.offsetParent !== null)
+	if (focusables.length === 0) return
+	const first = focusables[0]
+	const last = focusables[focusables.length - 1]
+	if (!event.shiftKey && document.activeElement === last) {
+		event.preventDefault()
+		first.focus()
+	}
+	if (event.shiftKey && document.activeElement === first) {
+		event.preventDefault()
+		last.focus()
+	}
+}
+
+function move(delta: number): void {
+	if (!state.filtered.length) return
+	const next = (state.selected + delta + state.filtered.length) % state.filtered.length
+	updateSelection(next, true)
+	void renderPreviewFor(state.filtered[next])
+}
+
+/* ------------------------------------------------------------------ */
+/* Activation                                                          */
+/* ------------------------------------------------------------------ */
+
+async function activate(): Promise<void> {
+	const item = state.filtered[state.selected]
+	if (!item) return
+	if (item.params && item.params.length > 0) {
+		state.form = { item, values: { ...(item.args ?? {}) }, specs: item.params }
+		render()
+		return
+	}
+	if (item.build) {
+		try {
+			const built = await item.build(item.args ?? {})
+			await startItem(built)
+		} catch (error) {
+			toast(String(error), true)
+		}
+		return
+	}
+	await startItem(item)
+}
+
+async function startItem(item: Item): Promise<void> {
+	if (item.build) {
+		try {
+			item = await item.build(item.args ?? {})
+		} catch (error) {
+			toast(String(error), true)
+			return
+		}
+	}
+	if (item.params && item.params.length > 0) {
+		state.form = { item, values: { ...(item.args ?? {}) }, specs: item.params }
+		render()
+		return
+	}
+	if (item.href && !item.run) {
+		remember(item.id)
+		window.location.href = item.href
+		if (!item.newTab) close()
+		return
+	}
+	if (item.confirm) {
+		state.confirm = item
+		render()
+		return
+	}
+	if (item.run) {
+		await execute(item)
+		return
+	}
+	if (item.href) {
+		remember(item.id)
+		window.location.href = item.href
+	}
+}
+
+async function execute(item: Item): Promise<void> {
+	try {
+		const result = await item.run?.({ ...(item.args ?? {}) })
+		remember(item.id)
+		close()
+		if (result) {
+			toast(result.message, false, result.undo)
+			if (result.href && result.href !== window.location.href) {
+				window.setTimeout(() => {
+					window.location.href = (result as { href: string }).href
+				}, 900)
+			}
+		}
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error)
+		toast(t('kommando', 'Could not run the command') + ': ' + message, true)
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* Confirmation                                                        */
+/* ------------------------------------------------------------------ */
+
+function renderConfirm(): void {
+	const item = state.confirm
+	if (!item || !list) return
+	const lines: PreviewLine[] =
+		typeof item.preview === 'function' ? [] : (item.preview as PreviewLine[] | undefined) ?? []
+	const rows = lines
+		.map(
+			(line) => `<div class="kommando__preview-row">
+				<span class="kommando__preview-label">${escapeHtml(line.label ?? '')}</span>
+				<span class="kommando__preview-value${line.tone === 'strong' ? ' is-strong' : ''}${line.tone === 'danger' ? ' is-danger' : ''}">${escapeHtml(line.value)}</span>
+			</div>`,
+		)
+		.join('')
+	list.innerHTML = `
+		<div class="kommando__confirm">
+			<div class="kommando__confirm-head">
+				<span class="kommando__preview-icon" aria-hidden="true">${escapeHtml(item.icon ?? '•')}</span>
+				<h3>${escapeHtml(item.title)}</h3>
+			</div>
+			${rows}
+			<div class="kommando__confirm-actions">
+				<button type="button" class="kommando__btn kommando__btn--primary" data-action="run">
+					${escapeHtml(item.confirmLabel ?? t('kommando', 'Confirm and run'))}
+				</button>
+				<button type="button" class="kommando__btn" data-action="cancel">${escapeHtml(t('kommando', 'Cancel'))}</button>
+			</div>
+		</div>`
+	const focused = list.querySelector<HTMLElement>('[data-action="run"]')
+	focused?.focus()
+	list.scrollTop = 0
+	renderPreview(
+		[
+			{ label: t('kommando', 'Command'), value: item.title, tone: 'strong' },
+			{ label: t('kommando', 'Needs confirmation'), value: t('kommando', 'Enter runs it, Esc cancels') },
+		],
+		item,
+	)
+}
+
+function cancelConfirm(): void {
+	state.confirm = null
+	render()
+	input?.focus()
+}
+
+async function runConfirm(): Promise<void> {
+	const item = state.confirm
+	if (!item) return
+	state.confirm = null
+	await execute(item)
+}
+
+/* ------------------------------------------------------------------ */
+/* Forms (step parameters)                                             */
+/* ------------------------------------------------------------------ */
+
+function renderForm(): void {
+	const form = state.form
+	if (!form || !list) return
+	const fields = form.specs
+		.map((spec) => {
+			const value = form.values[spec.key] ?? ''
+			const id = 'kommando-field-' + spec.key
+			if (spec.type === 'choice') {
+				const choices = spec.choices ?? []
+				const options = choices
+					.map((choice) => `<option value="${escapeHtml(choice.value)}" ${choice.value === value ? 'selected' : ''}>${escapeHtml(choice.label)}</option>`)
+					.join('')
+				return `<label class="kommando__field" for="${id}">
+					<span class="kommando__field-label">${escapeHtml(spec.label)}</span>
+					<select id="${id}" class="kommando__control" data-field="${escapeHtml(spec.key)}">${options}</select>
+				</label>`
+			}
+			return `<label class="kommando__field" for="${id}">
+				<span class="kommando__field-label">${escapeHtml(spec.label)}</span>
+				<input id="${id}" class="kommando__control" type="text" data-field="${escapeHtml(spec.key)}"
+					value="${escapeHtml(value)}" placeholder="${escapeHtml(spec.placeholder ?? '')}"
+					autocomplete="off" ${spec.load ? 'data-load="1"' : ''}>
+				<span class="kommando__suggestions" id="${id}-suggestions"></span>
+			</label>`
+		})
+		.join('')
+	void renderPreviewFor(form.item)
+	list.innerHTML = `<form class="kommando__form" id="kommando-form">
+		<h3 class="kommando__form-title">${escapeHtml(form.item.title)}</h3>
+		${fields}
+		<div class="kommando__confirm-actions">
+			<button type="submit" class="kommando__btn kommando__btn--primary">${escapeHtml(t('kommando', 'Continue'))}</button>
+			<button type="button" class="kommando__btn" data-action="back">${escapeHtml(t('kommando', 'Back'))}</button>
+		</div>
+	</form>`
+	const element = list.querySelector<HTMLFormElement>('#kommando-form')
+	element?.addEventListener('submit', (event) => {
+		event.preventDefault()
+		void submitForm()
+	})
+	element?.addEventListener('keydown', (event) => {
+		if (event.key === 'Enter' && !(event.target instanceof HTMLTextAreaElement)) {
+			event.preventDefault()
+			void submitForm()
+		}
+	})
+	element?.addEventListener('input', (event) => {
+		const target = event.target as HTMLInputElement | HTMLSelectElement
+		const key = target.dataset.field
+		if (!key) return
+		form.values[key] = target.value
+		if ((target as HTMLInputElement).dataset.load) void loadSuggestions(target as HTMLInputElement, key)
+	})
+	element?.addEventListener('change', (event) => {
+		const target = event.target as HTMLSelectElement
+		const key = target.dataset.field
+		if (!key) return
+		form.values[key] = target.value
+		void refreshDependentChoices(key)
+	})
+	const first = list.querySelector<HTMLElement>('input, select')
+	first?.focus()
+	renderPreview(
+		[
+			{ label: t('kommando', 'Step'), value: t('kommando', 'Fill the fields, then press Enter') },
+			{ label: t('kommando', 'Escape'), value: t('kommando', 'Go back') },
+		],
+		form.item,
+	)
+	void loadInitialChoices()
+}
+
+async function loadInitialChoices(): Promise<void> {
+	const form = state.form
+	if (!form || !list) return
+	for (const spec of form.specs) {
+		if (spec.type === 'choice' && spec.load) {
+			const select = list.querySelector<HTMLSelectElement>(`select[data-field="${spec.key}"]`)
+			if (!select) continue
+			const options = await spec.load(form.values)
+			const current = form.values[spec.key] ?? options[0]?.value ?? ''
+			select.innerHTML = options
+				.map((option) => `<option value="${escapeHtml(option.value)}" ${option.value === current ? 'selected' : ''}>${escapeHtml(option.label)}</option>`)
+				.join('')
+			form.values[spec.key] = current
+		}
+	}
+}
+
+async function refreshDependentChoices(changedKey: string): Promise<void> {
+	const form = state.form
+	if (!form || !list) return
+	for (const spec of form.specs) {
+		if (spec.type !== 'choice' || !spec.load || spec.key === changedKey) continue
+		const select = list.querySelector<HTMLSelectElement>(`select[data-field="${spec.key}"]`)
+		if (!select) continue
+		const options = await spec.load(form.values)
+		select.innerHTML = options
+			.map((option, index) => `<option value="${escapeHtml(option.value)}" ${index === 0 ? 'selected' : ''}>${escapeHtml(option.label)}</option>`)
+			.join('')
+		form.values[spec.key] = options[0]?.value ?? ''
+	}
+}
+
+let suggestionTimer: number | null = null
+
+async function loadSuggestions(target: HTMLInputElement, key: string): Promise<void> {
+	const form = state.form
+	if (!form || !list) return
+	const spec = form.specs.find((s) => s.key === key)
+	if (!spec?.load) return
+	if (suggestionTimer !== null) window.clearTimeout(suggestionTimer)
+	suggestionTimer = window.setTimeout(async () => {
+		const container = list?.querySelector<HTMLElement>(`#kommando-field-${key}-suggestions`)
+		if (!container) return
+		const values = { ...form.values, [key]: target.value }
+		const options = (await spec.load!(values)).slice(0, 6)
+		container.innerHTML = options
+			.map(
+				(option) =>
+					`<button type="button" class="kommando__suggestion" data-action="fill" data-field="${escapeHtml(key)}" data-value="${escapeHtml(option.value)}">${escapeHtml(option.label)}</button>`,
+			)
+			.join('')
+	}, 220)
+}
+
+async function submitForm(): Promise<void> {
+	const form = state.form
+	if (!form) return
+	state.form = null
+	try {
+		const built = form.item.build ? await form.item.build(form.values) : { ...form.item, args: form.values }
+		await startItem(built)
+	} catch (error) {
+		toast(String(error), true)
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* Toast                                                               */
+/* ------------------------------------------------------------------ */
+
+let toastTimer: number | null = null
+
+function toast(message: string, error = false, undo?: () => Promise<void>): void {
+	document.querySelector('.kommando__toast')?.remove()
+	const element = document.createElement('div')
+	element.className = 'kommando__toast' + (error ? ' is-error' : '')
+	element.setAttribute('role', 'status')
+	element.innerHTML = `<span class="kommando__toast-text">${escapeHtml(message)}</span>`
+	if (undo) {
+		const button = document.createElement('button')
+		button.type = 'button'
+		button.className = 'kommando__toast-undo'
+		button.textContent = t('kommando', 'Undo')
+		const id = 'undo-' + Date.now()
+		undoRegistry.set(id, undo)
+		button.addEventListener('click', () => {
+			element.remove()
+			void doUndo(id)
+		})
+		element.appendChild(button)
+	}
+	document.body.appendChild(element)
+	if (toastTimer !== null) window.clearTimeout(toastTimer)
+	toastTimer = window.setTimeout(() => element.remove(), undo ? 8000 : 4500)
+}
+
+const undoRegistry = new Map<string, () => Promise<void>>()
+
+async function doUndo(id: string): Promise<void> {
+	const fn = undoRegistry.get(id)
+	if (!fn) return
+	undoRegistry.delete(id)
+	try {
+		await fn()
+		toast(t('kommando', 'Undone'))
+	} catch {
+		toast(t('kommando', 'Could not undo'), true)
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* Public API                                                          */
+/* ------------------------------------------------------------------ */
+
+function registerCommand(command: RegisterableCommand): void {
+	if (!command?.id || !command?.title) return
+	registered = [...registered.filter((c) => c.id !== command.id), command]
+	if (boot && state.open) {
+		state.items = [...state.items, registerableItem(command)]
+		state.filtered = state.items
+		render(false)
+	}
+}
+
+function registerableItem(command: RegisterableCommand): Item {
+	return {
+		id: 'ext:' + command.id,
+		group: (command.group as Item['group']) ?? 'app',
+		title: command.title,
+		subtitle: command.description,
+		icon: command.icon ?? '🧩',
+		keywords: command.keywords ?? [],
+		confirm: command.confirm === true,
+		params: command.params,
+		preview: [
+			{ label: t('kommando', 'Command'), value: command.title, tone: 'strong' },
+			{ label: t('kommando', 'Registered by'), value: 'app' },
+		],
+		run: async (args) => {
+			if (command.run) {
+				const result = await command.run(args)
+				return { message: result?.message ?? t('kommando', 'Command executed') }
+			}
+			if (command.endpoint) {
+				const { default: axios } = await import('@nextcloud/axios')
+				await axios.request({
+					url: command.endpoint,
+					method: (command.method as 'GET' | 'POST' | 'PUT' | 'DELETE') ?? 'POST',
+					headers: { 'OCS-APIRequest': 'true' },
+				})
+				return { message: command.successMessage ?? t('kommando', 'Command executed') }
+			}
+			return { message: t('kommando', 'Nothing to run') }
+		},
+	}
+}
+
+function registerFromApps(): void {
+	const api = window.OCA?.Kommando
+	if (!api) return
+	for (const command of registered) {
+		// Commands registered before the palette loaded are already in the list.
+		if (!command.id) continue
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* Start                                                               */
+/* ------------------------------------------------------------------ */
+
+function expose(): void {
+	const api = {
+		open: () => void open(),
+		close,
+		registerCommand,
+		refresh: () => {
+			boot = null
+			close()
+		},
+	}
+	window.OCA = window.OCA ?? {}
+	window.OCA.Kommando = api
+	registerFromApps()
+}
+
+expose()
+
+// Accept commands registered before this bundle finished loading.
+const pending = (window as unknown as { __kommandoPending?: RegisterableCommand[] }).__kommandoPending
+if (Array.isArray(pending)) {
+	for (const command of pending) registerCommand(command)
+}
+
+export { copyToClipboard, frecency, forget }
