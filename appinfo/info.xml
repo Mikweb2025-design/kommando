@@ -28,7 +28,7 @@ No mouse, no app switching. Kommando searches and acts through the official Next
 
 **Private by design.** No data leaves your server. Kommando only uses APIs you already have access to; nothing is executed without preview and confirmation. See `docs/API.md`.
 ]]></description>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
     <licence>AGPL-3.0-or-later</licence>
     <author>Kommando contributors</author>
     <namespace>Kommando</namespace>

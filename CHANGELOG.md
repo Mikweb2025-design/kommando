@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 – 2026-12-12
+
+- New "midnight neon" design: dark glass surface with an animated gradient rim, coloured per-group icon tiles with line icons, larger search field, keycaps, glowing selection and cleaner preview cards.
+- Form controls (selects, inputs) restyled and no longer clipped by Nextcloud's global styles.
+
 ## 0.2.0 – 2026-12-12
 
 - New glass/aurora design (light and dark), keycaps, animated selection.

@@ -1,6 +1,7 @@
 /**
  * Kommando palette. Loaded lazily by the boot bundle on first use.
  */
+import { iconSvg } from './icons'
 import { translate as t } from '@nextcloud/l10n'
 import { copyToClipboard } from './api'
 import {
@@ -427,14 +428,14 @@ function renderList(items: Item[], query = state.query): void {
 	let lastGroup = ''
 	items.forEach((item, index) => {
 		if (item.group !== lastGroup) {
-			html += `<div class="kommando__group" role="presentation">${escapeHtml(groupTitle(item.group))}</div>`
+			html += `<div class="kommando__group" data-group="${item.group}" role="presentation">${escapeHtml(groupTitle(item.group))}</div>`
 			lastGroup = item.group
 		}
 		const selected = index === state.selected
 		html += `<div class="kommando__item${selected ? ' is-selected' : ''}" role="option"
-			id="kommando-item-${index}" data-index="${index}" aria-selected="${selected ? 'true' : 'false'}"
+			id="kommando-item-${index}" data-index="${index}" aria-selected="${selected ? 'true' : 'false'}" data-group="${item.group}"
 			${selected ? '' : 'tabindex="-1"'}>
-			<span class="kommando__icon" aria-hidden="true">${escapeHtml(item.icon ?? '•')}</span>
+			<span class="kommando__icon" aria-hidden="true">${iconHtml(item)}</span>
 			<span class="kommando__text">
 				<span class="kommando__title">${cleaned && item.group !== 'ai' ? highlightTitle(item, cleaned) : escapeHtml(item.title)}</span>
 				${item.subtitle ? `<span class="kommando__subtitle">${escapeHtml(item.subtitle)}</span>` : ''}
@@ -444,6 +445,10 @@ function renderList(items: Item[], query = state.query): void {
 		</div>`
 	})
 	list.innerHTML = html
+}
+
+function iconHtml(item: { icon?: string; group: string }): string {
+	return iconSvg(item.group, item.icon) ?? escapeHtml(item.icon ?? '•')
 }
 
 function groupTitle(group: string): string {
@@ -552,7 +557,7 @@ function renderPreview(lines: PreviewLine[], item?: Item): void {
 			: `<div class="kommando__preview-note">${escapeHtml(t('kommando', 'Press Enter to run'))}</div>`
 	preview.innerHTML = `
 		<div class="kommando__preview-head">
-			<span class="kommando__preview-icon" aria-hidden="true">${escapeHtml(item.icon ?? '•')}</span>
+			<span class="kommando__preview-icon" data-group="${item.group}" aria-hidden="true">${iconHtml(item)}</span>
 			<h3 class="kommando__preview-title">${title}</h3>
 			${item.badge ? `<span class="kommando__badge">${escapeHtml(item.badge)}</span>` : ''}
 		</div>
@@ -763,7 +768,7 @@ function renderConfirm(): void {
 	list.innerHTML = `
 		<div class="kommando__confirm">
 			<div class="kommando__confirm-head">
-				<span class="kommando__preview-icon" aria-hidden="true">${escapeHtml(item.icon ?? '•')}</span>
+				<span class="kommando__preview-icon" data-group="${item.group}" aria-hidden="true">${iconHtml(item)}</span>
 				<h3>${escapeHtml(item.title)}</h3>
 			</div>
 			${rows}

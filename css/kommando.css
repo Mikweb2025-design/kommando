@@ -894,3 +894,382 @@
 body.kommando-open {
 	overflow: hidden;
 }
+
+/* ======================================================================
+ * "Midnight neon" look (0.3). Always dark: it is a deliberate surface that
+ * floats over any Nextcloud theme. Overrides the variables above, so every
+ * component below picks it up.
+ * ==================================================================== */
+
+@property --kangle {
+	syntax: '<angle>';
+	initial-value: 0deg;
+	inherits: false;
+}
+
+#kommando-root,
+.kommando__toast {
+	--kommando-bg: #090b14;
+	--kommando-panel: #141830;
+	--kommando-text: #f4f6ff;
+	--kommando-muted: #8d95b5;
+	--kommando-border: rgba(255, 255, 255, 0.08);
+	--kommando-accent: #6c9bff;
+	--kommando-accent-2: #b56cff;
+	--kommando-accent-text: #fff;
+	--kommando-danger: #ff6b7d;
+	--kommando-glass: rgba(9, 11, 20, 0.84);
+	--kommando-hairline: rgba(255, 255, 255, 0.1);
+	--kommando-glow: rgba(124, 108, 255, 0.5);
+	--kommando-accent-soft: rgba(124, 108, 255, 0.14);
+	color-scheme: dark;
+}
+
+#kommando-root .kommando__backdrop {
+	background:
+		radial-gradient(70% 60% at 50% 0%, rgba(124, 108, 255, 0.28), transparent 70%),
+		radial-gradient(50% 50% at 85% 100%, rgba(255, 95, 162, 0.16), transparent 70%),
+		rgba(3, 4, 10, 0.72);
+	backdrop-filter: blur(14px) saturate(140%);
+	-webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+#kommando-root .kommando__dialog {
+	border: 0;
+	box-shadow:
+		0 50px 120px -30px rgba(0, 0, 0, 0.9),
+		0 0 0 1px rgba(255, 255, 255, 0.06),
+		0 0 120px -30px var(--kommando-glow);
+	backdrop-filter: blur(34px) saturate(170%);
+	-webkit-backdrop-filter: blur(34px) saturate(170%);
+}
+
+/* Rotating neon rim */
+#kommando-root .kommando__dialog::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	border-radius: inherit;
+	padding: 1.5px;
+	pointer-events: none;
+	background: conic-gradient(from var(--kangle), #6c9bff, #b56cff, #ff5fa2, #ffb86b, #3ee6c4, #6c9bff);
+	-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+	opacity: 0.8;
+	animation: kommando-spin 9s linear infinite;
+}
+
+@keyframes kommando-spin {
+	to {
+		--kangle: 360deg;
+	}
+}
+
+#kommando-root .kommando__aura {
+	height: 300px;
+	background:
+		radial-gradient(40% 60% at 15% 15%, rgba(108, 155, 255, 0.55), transparent 70%),
+		radial-gradient(36% 55% at 60% 0%, rgba(181, 108, 255, 0.5), transparent 70%),
+		radial-gradient(30% 50% at 95% 25%, rgba(255, 95, 162, 0.38), transparent 70%);
+	filter: blur(34px) saturate(140%);
+}
+
+#kommando-root.is-open .kommando__aura {
+	opacity: 0.55;
+}
+
+/* Search */
+#kommando-root .kommando__search {
+	padding: 22px 24px;
+	gap: 16px;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+	background: linear-gradient(to bottom, rgba(255, 255, 255, 0.04), transparent);
+}
+
+#kommando-root .kommando__prefix {
+	width: 44px;
+	height: 44px;
+	border-radius: 14px;
+	font-size: 20px;
+	background: linear-gradient(140deg, #6c9bff 0%, #b56cff 55%, #ff5fa2 100%);
+	box-shadow:
+		0 10px 28px -6px rgba(181, 108, 255, 0.75),
+		inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+#kommando-root .kommando__input {
+	font-size: 24px !important;
+	font-weight: 500 !important;
+	letter-spacing: -0.02em;
+	caret-color: #b56cff;
+}
+
+#kommando-root .kommando__input::placeholder {
+	color: #646c8c;
+	opacity: 1;
+}
+
+#kommando-root .kommando__esc,
+#kommando-root .kommando__footer kbd,
+#kommando-root .kommando__prefix-hint kbd {
+	background: linear-gradient(to bottom, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+	border: 1px solid rgba(255, 255, 255, 0.14);
+	border-bottom-width: 2px;
+	color: #c3c9e6;
+	border-radius: 7px;
+	box-shadow: none;
+}
+
+/* Group colours */
+#kommando-root [data-group] {
+	--g: #8b7bff;
+}
+#kommando-root [data-group='file'] { --g: #4da3ff; }
+#kommando-root [data-group='person'] { --g: #ff6fb5; }
+#kommando-root [data-group='talk'] { --g: #2fe0bd; }
+#kommando-root [data-group='event'] { --g: #ff7a59; }
+#kommando-root [data-group='card'] { --g: #ffb020; }
+#kommando-root [data-group='note'] { --g: #f5d142; }
+#kommando-root [data-group='task'] { --g: #4ade80; }
+#kommando-root [data-group='app'] { --g: #a78bfa; }
+#kommando-root [data-group='setting'] { --g: #8fa0c0; }
+#kommando-root [data-group='ai'] { --g: #f0abfc; }
+
+#kommando-root .kommando__group {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 14px 12px 6px;
+	font-size: 10.5px;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	color: #7e86a8;
+}
+
+#kommando-root .kommando__group::before {
+	content: '';
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--g);
+	box-shadow: 0 0 10px var(--g);
+}
+
+/* Items */
+#kommando-root .kommando__item {
+	padding: 9px 12px;
+	border-radius: 14px;
+	border: 1px solid transparent;
+}
+
+#kommando-root .kommando__item:hover:not(.is-selected) {
+	background: rgba(255, 255, 255, 0.05);
+}
+
+#kommando-root .kommando__item.is-selected {
+	background: linear-gradient(
+		90deg,
+		color-mix(in srgb, var(--g) 30%, transparent),
+		color-mix(in srgb, var(--g) 6%, transparent) 85%
+	);
+	border-color: color-mix(in srgb, var(--g) 50%, transparent);
+	color: #fff;
+	box-shadow:
+		0 12px 32px -14px var(--g),
+		inset 0 1px 0 rgba(255, 255, 255, 0.12);
+	transform: translateX(3px);
+}
+
+#kommando-root .kommando__item.is-selected::before {
+	left: -8px;
+	height: 26px;
+	background: var(--g);
+	box-shadow: 0 0 16px var(--g);
+}
+
+#kommando-root .kommando__item .kommando__subtitle {
+	color: #7e86a8;
+}
+
+#kommando-root .kommando__item.is-selected .kommando__subtitle,
+#kommando-root .kommando__item.is-selected .kommando__danger {
+	color: #d7dcf5;
+	opacity: 0.9;
+}
+
+#kommando-root .kommando__item mark {
+	color: var(--g);
+	text-decoration: none;
+	background: color-mix(in srgb, var(--g) 18%, transparent);
+	border-radius: 4px;
+	padding: 0 2px;
+}
+
+#kommando-root .kommando__icon,
+#kommando-root .kommando__preview-icon {
+	color: #fff;
+	background: linear-gradient(145deg, var(--g), color-mix(in srgb, var(--g) 55%, #1a1040));
+	box-shadow:
+		0 6px 16px -6px var(--g),
+		inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+#kommando-root .kommando__icon {
+	width: 38px;
+	height: 38px;
+	border-radius: 12px;
+	font-size: 18px;
+}
+
+#kommando-root .kommando__item.is-selected .kommando__icon {
+	background: linear-gradient(145deg, var(--g), color-mix(in srgb, var(--g) 55%, #1a1040));
+	box-shadow:
+		0 8px 22px -6px var(--g),
+		inset 0 1px 0 rgba(255, 255, 255, 0.5);
+	transform: scale(1.06) rotate(-3deg);
+}
+
+#kommando-root .kommando__badge {
+	background: rgba(255, 255, 255, 0.08);
+	color: #c3c9e6;
+}
+
+/* Preview */
+#kommando-root .kommando__preview {
+	border-left: 1px solid rgba(255, 255, 255, 0.07);
+	background:
+		radial-gradient(90% 60% at 100% 0%, rgba(181, 108, 255, 0.16), transparent 65%),
+		rgba(255, 255, 255, 0.02);
+}
+
+#kommando-root .kommando__preview-icon {
+	width: 46px;
+	height: 46px;
+	border-radius: 15px;
+	font-size: 22px;
+}
+
+#kommando-root .kommando__preview-icon svg {
+	width: 22px;
+	height: 22px;
+}
+
+#kommando-root .kommando__preview-title {
+	color: #f4f6ff;
+	font-size: 18px;
+	letter-spacing: -0.015em;
+}
+
+#kommando-root .kommando__preview-row {
+	background: rgba(255, 255, 255, 0.035);
+	border: 1px solid rgba(255, 255, 255, 0.06);
+	border-radius: 11px;
+	padding: 8px 12px;
+}
+
+#kommando-root .kommando__preview-note {
+	color: #9aa3c8;
+}
+
+#kommando-root .kommando__preview-empty-mark {
+	background: linear-gradient(140deg, #6c9bff, #b56cff 55%, #ff5fa2);
+	color: #fff;
+	box-shadow: 0 18px 44px -12px rgba(181, 108, 255, 0.8);
+}
+
+/* Footer */
+#kommando-root .kommando__footer {
+	border-top: 1px solid rgba(255, 255, 255, 0.07);
+	background: rgba(255, 255, 255, 0.025);
+	color: #7e86a8;
+}
+
+/* Buttons, form */
+#kommando-root .kommando__btn {
+	background: rgba(255, 255, 255, 0.07);
+	color: #e8ebff;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+#kommando-root .kommando__btn:hover {
+	background: rgba(255, 255, 255, 0.12);
+}
+
+#kommando-root .kommando__btn--primary {
+	background: linear-gradient(120deg, #5b8cff, #b56cff 70%, #ff5fa2);
+	border-color: transparent;
+	color: #fff;
+	box-shadow: 0 12px 30px -10px rgba(181, 108, 255, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+#kommando-root .kommando__btn--primary:hover {
+	filter: brightness(1.1);
+}
+
+#kommando-root .kommando__control {
+	background: rgba(255, 255, 255, 0.06);
+	color: #f4f6ff;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+#kommando-root .kommando__control:focus {
+	border-color: #b56cff;
+	box-shadow: 0 0 0 3px rgba(181, 108, 255, 0.28);
+}
+
+#kommando-root .kommando__suggestions {
+	background: #11152a;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+#kommando-root .kommando__suggestion:hover {
+	background: rgba(181, 108, 255, 0.2);
+}
+
+/* Toast */
+.kommando__toast {
+	background: rgba(12, 14, 26, 0.9);
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	color: #f4f6ff;
+	box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.8), 0 0 50px -16px rgba(181, 108, 255, 0.7);
+}
+
+.kommando__toast::before {
+	background: linear-gradient(to bottom, #6c9bff, #b56cff, #ff5fa2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#kommando-root .kommando__dialog::before {
+		animation: none;
+	}
+}
+
+#kommando-root h2,
+#kommando-root h3 {
+	color: var(--kommando-text);
+}
+
+#kommando-root .kommando__control {
+	height: auto !important;
+	min-height: 42px;
+	margin: 0 !important;
+	line-height: 1.4 !important;
+	padding: 10px 12px !important;
+	outline: none !important;
+}
+
+#kommando-root select.kommando__control {
+	appearance: none;
+	-webkit-appearance: none;
+	padding-right: 34px !important;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%238d95b5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 12px center;
+}
+
+#kommando-root select.kommando__control option {
+	background: #11152a;
+	color: #f4f6ff;
+}
