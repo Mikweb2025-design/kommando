@@ -808,13 +808,40 @@
 	justify-content: center;
 	width: 44px;
 	height: 44px;
+	padding: 0;
 	cursor: pointer;
-	border-radius: 10px;
+	border: 0;
+	border-radius: 12px;
+	background: transparent !important;
 }
 
-.header-right .kommando-header-button:hover,
-.header-end .kommando-header-button:hover {
-	background-color: var(--color-background-hover, rgba(0, 0, 0, 0.06));
+.kommando-header-button .kommando-header-tile {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 10px;
+	color: #fff;
+	background: linear-gradient(140deg, #6c9bff 0%, #b56cff 55%, #ff5fa2 100%);
+	box-shadow:
+		0 6px 16px -6px rgba(181, 108, 255, 0.9),
+		inset 0 1px 0 rgba(255, 255, 255, 0.45);
+	transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, filter 0.22s ease;
+}
+
+.kommando-header-button:hover .kommando-header-tile,
+.kommando-header-button:focus-visible .kommando-header-tile {
+	transform: translateY(-1px) scale(1.07) rotate(-3deg);
+	filter: brightness(1.08);
+	box-shadow:
+		0 10px 22px -6px rgba(181, 108, 255, 1),
+		inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.kommando-header-button:focus-visible {
+	outline: 2px solid rgba(255, 255, 255, 0.85);
+	outline-offset: -2px;
 }
 
 /* Mobile ------------------------------------------------------------ */

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 – 2026-12-12
+
+- Header button redesigned: gradient tile with a crisp ⌘ glyph (the old icon rendered as a tiny dark blob on a pale square), hover lift, visible focus ring.
+
 ## 0.3.0 – 2026-12-12
 
 - New "midnight neon" design: dark glass surface with an animated gradient rim, coloured per-group icon tiles with line icons, larger search field, keycaps, glowing selection and cleaner preview cards.

@@ -140,7 +140,7 @@ function addHeaderButton(): void {
 	button.className = 'button-unstyled header-button kommando-header-button'
 	button.setAttribute('aria-label', 'Kommando')
 	button.setAttribute('title', 'Kommando (Ctrl+K)')
-	button.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9.5 5a2.5 2.5 0 0 1 2.45 2H12a2.5 2.5 0 1 1 0 5H8a2.5 2.5 0 1 1 2-4h.05A2.5 2.5 0 0 1 9.5 5Zm0 1.5A1 1 0 1 0 10.5 8h-1A1 1 0 0 0 8.5 6.5h1Zm-1 4A1 1 0 1 0 7.5 12v-1a1 1 0 0 0 1 1Zm3.5 0a1 1 0 0 0 0-2h-1v2h1Zm3 0a1 1 0 1 0 1-1v1a1 1 0 0 0-1-1h-1v1h1Zm0 1h-1v1a1 1 0 1 0 1-1Z"/></svg>'
+	button.innerHTML = '<span class="kommando-header-tile" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></svg></span>'
 	button.addEventListener('click', (event) => {
 		event.preventDefault()
 		openPalette()
