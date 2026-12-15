@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2 – 2026-12-15
+
+- Demo animation lightened (640 px, 10 fps, 96 colours, under 2 MiB) and shown as screenshot on the Nextcloud App Store.
+- App Store release metadata and signing.
+
 ## 0.3.1 – 2026-12-12
 
 - Header button redesigned: gradient tile with a crisp ⌘ glyph (the old icon rendered as a tiny dark blob on a pale square), hover lift, visible focus ring.
