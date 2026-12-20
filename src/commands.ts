@@ -73,6 +73,7 @@ const KNOWN_APPS: Record<string, string> = {
 }
 
 export const GROUP_TITLES: Record<string, string> = {
+	macro: 'Macros',
 	action: 'Actions',
 	file: 'Files',
 	person: 'People',
@@ -86,7 +87,7 @@ export const GROUP_TITLES: Record<string, string> = {
 	ai: 'AI',
 }
 
-const GROUP_ORDER = ['action', 'event', 'file', 'person', 'talk', 'task', 'note', 'card', 'app', 'setting', 'ai']
+const GROUP_ORDER = ['macro', 'action', 'event', 'file', 'person', 'talk', 'task', 'note', 'card', 'app', 'setting', 'ai']
 
 /** Keeps items of the same group together so headers never repeat. */
 export function groupItems<T extends { group: string }>(items: T[], firstGroup?: string): T[] {
@@ -263,6 +264,7 @@ export function catalogItems(boot: BootInfo): Item[] {
 		newTaskItem(boot, true),
 		...(boot.user.isAdmin && boot.settings.adminCommands ? adminItems(boot) : []),
 		aiItem(boot),
+		macrosItem(),
 		helpItem(),
 	].filter((i): i is Item => i !== null)
 	return items
@@ -675,6 +677,20 @@ function aiItem(boot: BootInfo): Item {
 		icon: '✨',
 		keywords: ['ai', 'chiedi', 'ask', 'assistant', 'intelligenza'],
 		weight: 20,
+	}
+}
+
+/** Opens the macro editor. The palette intercepts this id before running. */
+export function macrosItem(): Item {
+	return {
+		id: 'action:macros',
+		group: 'action',
+		title: 'Macros…',
+		subtitle: 'Personal macros: type a word, run a sequence of commands',
+		icon: '⛓',
+		keywords: ['macro', 'makro', 'sequenza', 'sequence', 'alias', 'standup', 'routine'],
+		run: async () => ({ message: 'Open Kommando and search “macros”' }),
+		weight: 35,
 	}
 }
 
@@ -1494,6 +1510,46 @@ async function roomForPerson(name: string): Promise<TalkRoom | null> {
 export async function itemFromAction(id: string, args: Record<string, string>, boot: BootInfo, ctx: AppContext): Promise<Item | null> {
 	const catalog = [...catalogItems(boot), ...appItems(boot), ...settingsItems(boot)]
 	const command = catalog.find((item) => item.id === id)
+	if (!command) return null
+	if (command.build) return command.build(args)
+	return { ...command, args: { ...(command.args ?? {}), ...args } }
+}
+
+/**
+ * Every command a macro step may reference: the built-in catalog, apps,
+ * settings, context actions, plus caller-supplied extras (commands registered
+ * by other apps and PHP commands, which only exist inside the palette).
+ * Admin commands are part of the pool so validation can name and refuse them.
+ */
+export function commandPool(boot: BootInfo, ctx: AppContext, extras: Item[] = []): Item[] {
+	const seen = new Set<string>()
+	const out: Item[] = []
+	for (const item of [...catalogItems(boot), ...appItems(boot), ...settingsItems(boot), ...contextItems(boot, ctx), ...extras]) {
+		if (seen.has(item.id)) continue
+		seen.add(item.id)
+		out.push(item)
+	}
+	return out
+}
+
+/** `{id, title}` for every pool command — used by the macro editor's picker. */
+export function knownCommandEntries(boot: BootInfo, ctx: AppContext, extras: Item[] = []): Array<{ id: string; title: string }> {
+	return commandPool(boot, ctx, extras).map((item) => ({ id: item.id, title: item.title }))
+}
+
+/**
+ * Resolves one macro step to the item the palette would run, applying the
+ * step's arguments through the command's own `build()` when it has one —
+ * i.e. exactly the existing execution path, no reimplementation.
+ */
+export async function resolveStepItem(
+	commandId: string,
+	args: Record<string, string>,
+	boot: BootInfo,
+	ctx: AppContext,
+	extras: Item[] = [],
+): Promise<Item | null> {
+	const command = commandPool(boot, ctx, extras).find((item) => item.id === commandId)
 	if (!command) return null
 	if (command.build) return command.build(args)
 	return { ...command, args: { ...(command.args ?? {}), ...args } }

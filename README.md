@@ -15,6 +15,7 @@ Press **Ctrl+K** (⌘K on a Mac) on any Nextcloud page. Type what you want and r
 - **Tasks, Deck, Notes** – “task: call Bianchi on Friday !high”, “card: Bianchi offer in Sales/To do”, “note: meeting ideas …”.
 - **Status** – “in a meeting for 1 hour”, “do not disturb until 14:00”.
 - **Navigation and settings** – open any app or settings page.
+- **Macros** – your own words for command sequences: type `standup` and Kommando shows every step, asks once, then runs them in order. Create them with “Macros…” in the palette. Admin commands cannot be part of a macro.
 - **Utilities** – calculator, unit and date conversions, copy to clipboard.
 - **Admin** – create/disable users, add to groups, enable apps, open the logs, always with a double confirmation.
 

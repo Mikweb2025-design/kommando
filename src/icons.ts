@@ -24,12 +24,14 @@ const P: Record<string, string> = {
 	shield: '<path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/>',
 	globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5C9.5 18 8.5 15 8.5 12s1-6 3.5-8.5z"/>',
 	ai: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
+	macro: '<path d="M9.5 14.5 14.5 9.5"/><path d="M11 6.5h3.5a4 4 0 0 1 0 8H11M13 17.5h-3.5a4 4 0 0 1 0-8H13"/>',
 }
 
 const EMOJI: Record<string, string> = {
 	'💬': 'talk', '🔗': 'link', '👤': 'person', '👥': 'users', '🧩': 'grid', '🗂️': 'grid', '📝': 'note', '📅': 'event', '📆': 'event',
 	'🚫': 'ban', '📞': 'phone', '📜': 'note', '📄': 'file', '📁': 'folder', '📂': 'folder', '✉️': 'mail', '✅': 'task', '🧮': 'calc',
 	'🟢': 'status', '🛡️': 'shield', '🔔': 'bell', '🔒': 'lock', '⚙️': 'gear', '⌨️': 'keyboard', '🌍': 'globe', '✨': 'ai',
+	'⛓': 'macro', '▶': 'macro',
 }
 
 function svg(body: string): string {

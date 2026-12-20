@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 – 2026-12-20
+
+- **Macros.** Type a word, run a sequence of commands. A macro is a name plus steps (any palette command, with optional `key=value` arguments), e.g. `standup` = set status → open Calendar. Matching macros show up first in the results; running one opens a confirmation that lists every step, then runs them in order and stops at the first error.
+- **Macro editor.** Search for “Macros…”: create, edit, switch on/off and delete macros, pick commands from a list, start from templates. Stored per user on the server (`POST /api/settings/personal`, field `macros`) with a local copy as fallback.
+- **Safe by design.** Admin commands and macros inside macros are refused when saving and again when running; the server drops them too. Italian and German translations.
+
 ## 0.3.3 – 2026-12-20
 
 - New headline picture for the Nextcloud App Store ("Press Ctrl+K. Done."). No code changes.

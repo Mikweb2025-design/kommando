@@ -8,10 +8,12 @@ import {
 	GROUP_TITLES,
 	appItems,
 	catalogItems,
+	commandPool,
 	groupItems,
 	eventItems,
 	highlightTitle,
 	itemFromAction,
+	knownCommandEntries,
 	liveItems,
 	localMatches,
 	naturalLanguageItems,
@@ -19,14 +21,42 @@ import {
 	peopleItems,
 	phpCommandItems,
 	quickItems,
+	resolveStepItem,
 	talkRoomItems,
 	utilityItems,
 } from './commands'
 import { detectContext } from './context'
+import {
+	availableExamples,
+	isEnabled,
+	isForbiddenCommand,
+	loadDismissedExamples,
+	loadLocalMacros,
+	macroAlias,
+	matchMacros,
+	parseStepsText,
+	sanitizeMacros,
+	saveDismissedExamples,
+	saveLocalMacros,
+	serializeMacroArgs,
+	serializeStepsText,
+	validateMacro,
+} from './macros'
 import { escapeHtml, forget, frecency, remember } from './ranking'
-import type { AppContext, BootInfo, Item, ParamSpec, PreviewLine } from './types'
+import type { ActionResult, AppContext, BootInfo, Item, Macro, MacroStep, ParamSpec, PreviewLine } from './types'
 
 type RegisterableCommand = import('./global').KommandoCommand
+
+interface MacroEditorState {
+	mode: 'list' | 'form'
+	selected: number
+	armedDelete: number
+	editingAlias: string | null
+	draftName: string
+	draftEnabled: boolean
+	draftSteps: MacroStep[]
+	error: string
+}
 
 interface State {
 	open: boolean
@@ -38,6 +68,7 @@ interface State {
 	confirm: Item | null
 	loading: boolean
 	previewToken: number
+	editor: MacroEditorState | null
 }
 
 const MAX_ITEMS = 40
@@ -51,6 +82,7 @@ const state: State = {
 	confirm: null,
 	loading: false,
 	previewToken: 0,
+	editor: null,
 }
 
 let boot: BootInfo | null = null
@@ -61,6 +93,7 @@ let list: HTMLElement | null = null
 let preview: HTMLElement | null = null
 let prefixLabel: HTMLElement | null = null
 let registered: RegisterableCommand[] = []
+let macros: Macro[] = []
 let searchTimer: number | null = null
 let lastFocused: HTMLElement | null = null
 let eventsAdded = false
@@ -73,6 +106,8 @@ async function ensureBoot(): Promise<BootInfo> {
 	if (boot) return boot
 	const { getBoot } = await import('./api')
 	boot = await getBoot()
+	const stored = boot.settings?.personal?.macros
+	macros = Array.isArray(stored) ? sanitizeMacros(stored) : loadLocalMacros()
 	return boot
 }
 
@@ -118,6 +153,13 @@ function build(): void {
 		onQueryChanged()
 	})
 	input?.addEventListener('keydown', onKeydown)
+	list?.addEventListener('keydown', (event) => {
+		if (state.editor && event.key === 'Escape') {
+			event.preventDefault()
+			event.stopPropagation()
+			closeEditorStep()
+		}
+	})
 	document.addEventListener('keydown', onGlobalKeydown)
 	root.addEventListener('keydown', onTrapTab)
 	root.addEventListener('click', onListClick)
@@ -136,6 +178,7 @@ async function open(): Promise<void> {
 	state.query = ''
 	state.form = null
 	state.confirm = null
+	state.editor = null
 	state.selected = 0
 	state.items = []
 	if (input) input.value = ''
@@ -240,6 +283,7 @@ function onQueryChanged(): void {
 	const query = state.query
 	state.form = null
 	state.confirm = null
+	state.editor = null
 	state.selected = 0
 	if (prefixLabel) prefixLabel.textContent = prefixFor(query)
 	if (query.trim() === '') {
@@ -279,7 +323,8 @@ function instantItems(q: string, info: BootInfo): Item[] {
 	const hasShare = natural.some((i) => i.id === 'action:share')
 	const local = localMatches(q, info, ctx).filter((i) => !(hasShare && i.id === 'action:share'))
 	const utils = utilityItems(q)
-	return groupItems(dedupe([...natural, ...local, ...utils]), natural[0]?.group)
+	const own = macroItems(q)
+	return groupItems(dedupe([...own, ...natural, ...local, ...utils]), own[0]?.group ?? natural[0]?.group)
 }
 
 async function runSearch(query: string): Promise<void> {
@@ -300,7 +345,7 @@ async function runSearch(query: string): Promise<void> {
 		} else if (q.startsWith('!')) {
 			items = await aiItems(q.slice(1))
 		} else if (q.startsWith('>')) {
-			items = localMatches(q, boot, ctx)
+			items = groupItems([...macroItems(q), ...localMatches(q, boot, ctx)])
 		} else {
 			const instant = instantItems(q, boot)
 			// Show the local, instant results first: the unified search can take
@@ -388,6 +433,10 @@ function prefixFor(query: string): string {
 /* ------------------------------------------------------------------ */
 
 function render(scroll = true): void {
+	if (state.editor) {
+		renderEditor()
+		return
+	}
 	if (state.form) {
 		renderForm()
 		return
@@ -474,6 +523,10 @@ function onListClick(event: MouseEvent): void {
 		return
 	}
 	const action = (event.target as HTMLElement).closest<HTMLElement>('[data-action]')
+	if (action?.dataset.action?.startsWith('macro-')) {
+		void onMacroAction(action)
+		return
+	}
 	if (action?.dataset.action === 'run') void runConfirm()
 	if (action?.dataset.action === 'cancel') cancelConfirm()
 	if (action?.dataset.action === 'back') {
@@ -598,6 +651,10 @@ function onGlobalKeydown(event: KeyboardEvent): void {
 function onKeydown(event: KeyboardEvent): void {
 	if (event.key === 'Escape') {
 		event.preventDefault()
+		if (state.editor) {
+			closeEditorStep()
+			return
+		}
 		if (state.form) {
 			state.form = null
 			render()
@@ -610,6 +667,7 @@ function onKeydown(event: KeyboardEvent): void {
 		close()
 		return
 	}
+	if (state.editor) return
 	if (state.form) {
 		if (event.key === 'Enter') {
 			event.preventDefault()
@@ -677,6 +735,10 @@ function move(delta: number): void {
 async function activate(): Promise<void> {
 	const item = state.filtered[state.selected]
 	if (!item) return
+	if (item.id === 'action:macros') {
+		openEditor()
+		return
+	}
 	if (item.params && item.params.length > 0) {
 		state.form = { item, values: { ...(item.args ?? {}) }, specs: item.params }
 		render()
@@ -1072,5 +1134,283 @@ const pending = (window as unknown as { __kommandoPending?: RegisterableCommand[
 if (Array.isArray(pending)) {
 	for (const command of pending) registerCommand(command)
 }
+
+
+/* ------------------------------------------------------------------ */
+/* Macros                                                              */
+/* ------------------------------------------------------------------ */
+
+function commandTitles(): Map<string, string> {
+	const map = new Map<string, string>()
+	if (boot) for (const entry of knownCommandEntries(boot, ctx, registered.map(registerableItem))) map.set(entry.id, entry.title)
+	return map
+}
+
+function stepLabel(step: MacroStep, titles: Map<string, string>): string {
+	const title = titles.get(step.command) ?? step.command
+	const args = serializeMacroArgs(step.args)
+	return args ? `${title} (${args})` : title
+}
+
+function macroItems(query: string): Item[] {
+	if (!macros.length) return []
+	return matchMacros(query, macros)
+		.slice(0, 3)
+		.map(({ macro, exact }) => macroItem(macro, exact))
+}
+
+function macroItem(macro: Macro, exact: boolean): Item {
+	const titles = commandTitles()
+	return {
+		id: 'macro:' + macroAlias(macro.name),
+		group: 'macro',
+		title: macro.name,
+		subtitle: macro.steps.map((step) => titles.get(step.command) ?? step.command).join(' → '),
+		icon: '⛓',
+		badge: t('kommando', 'Macro'),
+		weight: exact ? 2000 : 1500,
+		confirm: true,
+		confirmLabel: t('kommando', 'Run {n} steps', { n: macro.steps.length }),
+		preview: macro.steps.map((step, index) => ({
+			label: t('kommando', 'Step {n}', { n: index + 1 }),
+			value: stepLabel(step, titles),
+			tone: isForbiddenCommand(step.command) ? ('danger' as const) : undefined,
+		})),
+		run: () => runMacro(macro),
+	}
+}
+
+async function runMacro(macro: Macro): Promise<ActionResult> {
+	const info = boot as BootInfo
+	let extras: Item[] = registered.map(registerableItem)
+	try {
+		extras = [...extras, ...(await phpCommandItems())]
+	} catch {
+		/* PHP commands are optional */
+	}
+	const titles = commandTitles()
+	let navigateTo: string | null = null
+	let done = 0
+	for (const [index, step] of macro.steps.entries()) {
+		const label = `${t('kommando', 'Step {n}', { n: index + 1 })} – ${titles.get(step.command) ?? step.command}`
+		if (isForbiddenCommand(step.command) || step.command.startsWith('macro:') || step.command === 'action:macros') {
+			throw new Error(`${label}: ${t('kommando', 'this command cannot run inside a macro')}`)
+		}
+		let resolved: Item | null = null
+		try {
+			resolved = await resolveStepItem(step.command, step.args ?? {}, info, ctx, extras)
+		} catch (error) {
+			throw new Error(`${label}: ${error instanceof Error ? error.message : String(error)}`)
+		}
+		if (!resolved) throw new Error(`${label}: ${t('kommando', 'unknown command')}`)
+		const missing = (resolved.params ?? []).filter((spec) => spec.required !== false && !(resolved?.args?.[spec.key] ?? step.args?.[spec.key]))
+		if (missing.length) {
+			throw new Error(`${label}: ${t('kommando', 'missing argument')} ${missing.map((spec) => spec.key).join(', ')}`)
+		}
+		try {
+			if (resolved.run) {
+				await resolved.run({ ...(resolved.args ?? {}) })
+			} else if (resolved.href) {
+				navigateTo = resolved.href
+			}
+		} catch (error) {
+			throw new Error(`${label}: ${error instanceof Error ? error.message : String(error)}`)
+		}
+		remember(resolved.id)
+		done += 1
+	}
+	return {
+		message: t('kommando', 'Macro “{name}”: {n} steps done', { name: macro.name, n: done }),
+		...(navigateTo ? { href: navigateTo } : {}),
+	}
+}
+
+async function persistMacros(next: Macro[]): Promise<void> {
+	const clean = sanitizeMacros(next)
+	macros = clean
+	saveLocalMacros(clean)
+	if (boot?.settings?.personal) boot.settings.personal.macros = clean
+	try {
+		const { appApi } = await import('./api')
+		await appApi('/api/settings/personal', {}, 'POST', { macros: clean })
+	} catch {
+		/* kept locally; older servers ignore the field */
+	}
+}
+
+function openEditor(): void {
+	state.form = null
+	state.confirm = null
+	state.editor = { mode: 'list', selected: 0, armedDelete: -1, editingAlias: null, draftName: '', draftEnabled: true, draftSteps: [], error: '' }
+	if (input) input.value = ''
+	state.query = ''
+	render()
+}
+
+function closeEditorStep(): void {
+	const editor = state.editor
+	if (!editor) return
+	if (editor.mode === 'form') {
+		editor.mode = 'list'
+		editor.error = ''
+		render()
+		return
+	}
+	state.editor = null
+	state.items = quickItems(boot as BootInfo, ctx)
+	state.filtered = state.items
+	render()
+	input?.focus()
+}
+
+function renderEditor(): void {
+	const editor = state.editor
+	if (!editor || !list) return
+	const titles = commandTitles()
+	renderPreview([
+		{ label: t('kommando', 'Macros'), value: t('kommando', 'Type a word, run a sequence'), tone: 'strong' },
+		{ label: t('kommando', 'Safety'), value: t('kommando', 'Admin commands are never allowed; every run asks for confirmation first') },
+	])
+	if (editor.mode === 'form') {
+		const known = [...titles.entries()]
+			.filter(([id]) => !isForbiddenCommand(id) && !id.startsWith('macro:') && id !== 'action:macros')
+			.map(([id, title]) => `<option value="${escapeHtml(id)}">${escapeHtml(title)}</option>`)
+			.join('')
+		list.innerHTML = `<div class="kommando__form kommando__macro-form">
+			<h3 class="kommando__form-title">${escapeHtml(editor.editingAlias ? t('kommando', 'Edit macro') : t('kommando', 'New macro'))}</h3>
+			<label class="kommando__field"><span class="kommando__field-label">${escapeHtml(t('kommando', 'Name (the word you type)'))}</span>
+				<input id="kommando-macro-name" class="kommando__control" type="text" maxlength="32" value="${escapeHtml(editor.draftName)}" placeholder="standup"></label>
+			<label class="kommando__field"><span class="kommando__field-label">${escapeHtml(t('kommando', 'Steps: one command per line, e.g. action:status text=Focus time'))}</span>
+				<textarea id="kommando-macro-steps" class="kommando__control kommando__macro-steps" rows="6" spellcheck="false">${escapeHtml(serializeStepsText({ name: '', steps: editor.draftSteps }))}</textarea></label>
+			<label class="kommando__field"><span class="kommando__field-label">${escapeHtml(t('kommando', 'Add a command'))}</span>
+				<select id="kommando-macro-pick" class="kommando__control"><option value="">—</option>${known}</select></label>
+			<label class="kommando__check"><input id="kommando-macro-enabled" type="checkbox" ${editor.draftEnabled ? 'checked' : ''}> ${escapeHtml(t('kommando', 'Enabled'))}</label>
+			${editor.error ? `<div class="kommando__macro-error" role="alert">${escapeHtml(editor.error)}</div>` : ''}
+			<div class="kommando__confirm-actions">
+				<button type="button" class="kommando__btn kommando__btn--primary" data-action="macro-save">${escapeHtml(t('kommando', 'Save'))}</button>
+				<button type="button" class="kommando__btn" data-action="macro-back">${escapeHtml(t('kommando', 'Back'))}</button>
+			</div></div>`
+		const pick = list.querySelector<HTMLSelectElement>('#kommando-macro-pick')
+		const area = list.querySelector<HTMLTextAreaElement>('#kommando-macro-steps')
+		pick?.addEventListener('change', () => {
+			if (!pick.value || !area) return
+			area.value = (area.value.trim() ? area.value.replace(/\s*$/, '\n') : '') + pick.value
+			pick.value = ''
+			area.focus()
+		})
+		list.querySelector<HTMLInputElement>('#kommando-macro-name')?.focus()
+		return
+	}
+	const rows = macros
+		.map((macro, index) => {
+			const armed = editor.armedDelete === index
+			return `<div class="kommando__macro-row${isEnabled(macro) ? '' : ' is-off'}">
+				<div class="kommando__macro-main"><b>${escapeHtml(macro.name)}</b>
+					<span>${escapeHtml(macro.steps.map((step) => titles.get(step.command) ?? step.command).join(' → '))}</span></div>
+				<div class="kommando__macro-btns">
+					<button type="button" class="kommando__btn" data-action="macro-toggle" data-index="${index}">${escapeHtml(isEnabled(macro) ? t('kommando', 'On') : t('kommando', 'Off'))}</button>
+					<button type="button" class="kommando__btn" data-action="macro-edit" data-index="${index}">${escapeHtml(t('kommando', 'Edit'))}</button>
+					<button type="button" class="kommando__btn${armed ? ' kommando__btn--primary' : ''}" data-action="macro-delete" data-index="${index}">${escapeHtml(armed ? t('kommando', 'Really delete?') : t('kommando', 'Delete'))}</button>
+				</div></div>`
+		})
+		.join('')
+	const examples = availableExamples(macros, loadDismissedExamples())
+		.map(
+			(example) => `<div class="kommando__macro-row is-example"><div class="kommando__macro-main"><b>${escapeHtml(example.name)}</b>
+				<span>${escapeHtml(example.steps.map((step) => titles.get(step.command) ?? step.command).join(' → '))}</span></div>
+				<div class="kommando__macro-btns"><button type="button" class="kommando__btn" data-action="macro-adopt" data-name="${escapeHtml(example.name)}">${escapeHtml(t('kommando', 'Use as a template'))}</button></div></div>`,
+		)
+		.join('')
+	list.innerHTML = `<div class="kommando__macros">
+		<div class="kommando__confirm-head"><span class="kommando__preview-icon" data-group="macro" aria-hidden="true">${iconHtml({ group: 'macro', icon: '⛓' })}</span><h3>${escapeHtml(t('kommando', 'Macros'))}</h3></div>
+		${rows || `<p class="kommando__macro-empty">${escapeHtml(t('kommando', 'No macros yet. A macro is a word that runs several commands in a row.'))}</p>`}
+		${examples ? `<div class="kommando__macro-sub">${escapeHtml(t('kommando', 'Templates'))}</div>${examples}` : ''}
+		<div class="kommando__confirm-actions">
+			<button type="button" class="kommando__btn kommando__btn--primary" data-action="macro-new">${escapeHtml(t('kommando', 'New macro'))}</button>
+			<button type="button" class="kommando__btn" data-action="macro-close">${escapeHtml(t('kommando', 'Close'))}</button>
+		</div></div>`
+	list.querySelector<HTMLElement>('[data-action="macro-new"]')?.focus()
+}
+
+async function onMacroAction(target: HTMLElement): Promise<void> {
+	const editor = state.editor
+	if (!editor) return
+	const action = target.dataset.action
+	const index = Number(target.dataset.index ?? -1)
+	if (action === 'macro-close') {
+		closeEditorStep()
+		return
+	}
+	if (action === 'macro-back') {
+		closeEditorStep()
+		return
+	}
+	if (action === 'macro-new') {
+		Object.assign(editor, { mode: 'form', editingAlias: null, draftName: '', draftEnabled: true, draftSteps: [], error: '' })
+		render()
+		return
+	}
+	if (action === 'macro-adopt') {
+		const example = availableExamples(macros, loadDismissedExamples()).find((m) => m.name === target.dataset.name)
+		if (!example) return
+		Object.assign(editor, { mode: 'form', editingAlias: null, draftName: example.name, draftEnabled: true, draftSteps: example.steps.map((s) => ({ ...s })), error: '' })
+		render()
+		return
+	}
+	if (action === 'macro-edit' && macros[index]) {
+		const macro = macros[index]
+		Object.assign(editor, { mode: 'form', editingAlias: macroAlias(macro.name), draftName: macro.name, draftEnabled: isEnabled(macro), draftSteps: macro.steps.map((s) => ({ ...s })), error: '' })
+		render()
+		return
+	}
+	if (action === 'macro-toggle' && macros[index]) {
+		await persistMacros(macros.map((m, i) => (i === index ? { ...m, enabled: !isEnabled(m) } : m)))
+		render()
+		return
+	}
+	if (action === 'macro-delete' && macros[index]) {
+		if (editor.armedDelete !== index) {
+			editor.armedDelete = index
+			render()
+			return
+		}
+		editor.armedDelete = -1
+		await persistMacros(macros.filter((_, i) => i !== index))
+		render()
+		return
+	}
+	if (action === 'macro-save') {
+		const name = (list?.querySelector<HTMLInputElement>('#kommando-macro-name')?.value ?? '').trim()
+		const text = list?.querySelector<HTMLTextAreaElement>('#kommando-macro-steps')?.value ?? ''
+		const enabled = list?.querySelector<HTMLInputElement>('#kommando-macro-enabled')?.checked ?? true
+		editor.draftName = name
+		editor.draftEnabled = enabled
+		try {
+			editor.draftSteps = parseStepsText(text)
+		} catch (error) {
+			editor.error = error instanceof Error ? error.message : String(error)
+			render()
+			return
+		}
+		const macro: Macro = { name, steps: editor.draftSteps, enabled }
+		const known = new Set(commandTitles().keys())
+		const errors = validateMacro(macro, { knownIds: known })
+		const clash = macros.some((m) => macroAlias(m.name) === macroAlias(name) && macroAlias(m.name) !== editor.editingAlias)
+		if (clash) errors.push(t('kommando', 'A macro with this name already exists'))
+		if (errors.length) {
+			editor.error = errors.join(' · ')
+			render()
+			return
+		}
+		const next = editor.editingAlias ? macros.map((m) => (macroAlias(m.name) === editor.editingAlias ? macro : m)) : [...macros, macro]
+		await persistMacros(next)
+		saveDismissedExamples([...loadDismissedExamples(), ...(EXAMPLE_NAMES.has(macroAlias(name)) ? [name] : [])])
+		editor.mode = 'list'
+		editor.error = ''
+		render()
+	}
+}
+
+const EXAMPLE_NAMES = new Set(['morning', 'standup'])
 
 export { copyToClipboard, frecency, forget }

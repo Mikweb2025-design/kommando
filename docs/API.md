@@ -137,3 +137,17 @@ Each demo uses `href` only, so it works without touching the other apps' APIs. R
 - Nextcloud 31–35, PHP 8.1+.
 - Browser API: `window.OCA.Kommando` is stable from 0.1.0.
 - The PHP event class is stable from 0.1.0; new optional keys may be added, existing keys will not change meaning.
+
+## Personal macros
+
+`POST /apps/kommando/api/settings/personal` accepts an optional `macros` list next to the other personal settings; `GET /api/context-boot` returns it as `settings.personal.macros`.
+
+```json
+{ "macros": [ { "name": "standup", "enabled": true,
+  "steps": [ { "command": "action:status", "args": { "text": "do not disturb until 14:00" } }, { "command": "app:calendar" } ] } ] }
+```
+
+- `name`: 2–32 characters (letters, digits, space, `-`, `_`, `.`), unique ignoring case. Typing the name (exact, prefix or fuzzy) shows the macro first in the results.
+- `steps`: 1–20 palette command ids with optional text arguments (up to 10, 500 characters each). Commands registered through `OCA.Kommando.registerCommand` and PHP commands can be used too.
+- Rejected on save and dropped by the server: `admin:*` commands, `action:macros`, `macro:*` (no nesting), invalid ids, duplicates; at most 50 macros. Running a macro always shows a confirmation with every step first; steps run in order and the run stops at the first error. A step that needs an argument which the macro does not provide fails with a clear message.
+- A field that is left out keeps the stored macros; `"macros": []` clears them.

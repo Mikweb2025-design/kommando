@@ -1,4 +1,5 @@
 export type Group =
+	| 'macro'
 	| 'action'
 	| 'file'
 	| 'person'
@@ -63,6 +64,22 @@ export interface Item {
 	args?: Record<string, string>
 }
 
+/** One step of a personal macro: an existing palette command id plus optional arguments. */
+export interface MacroStep {
+	command: string
+	args?: Record<string, string>
+}
+
+/** A personal macro: typing its name runs its steps in order. */
+export interface Macro {
+	name: string
+	steps: MacroStep[]
+	/** Macros without this field are enabled. Bundled examples ship disabled. */
+	enabled?: boolean
+	/** True for the shipped examples until the user enables/adopts them. */
+	example?: boolean
+}
+
 export interface BootInfo {
 	user: {
 		uid: string
@@ -81,6 +98,8 @@ export interface BootInfo {
 			shortcutAlt: string
 			ai: boolean
 			syncFrecency: boolean
+			/** Personal macros stored server-side (older servers omit this field). */
+			macros?: Macro[]
 		}
 		ai: boolean
 		adminCommands: boolean
