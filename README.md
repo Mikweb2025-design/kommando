@@ -16,7 +16,8 @@ Press **Ctrl+K** (⌘K on a Mac) on any Nextcloud page. Type what you want and r
 - **Status** – “in a meeting for 1 hour”, “do not disturb until 14:00”.
 - **Navigation and settings** – open any app or settings page.
 - **Macros** – your own words for command sequences: type `standup` and Kommando shows every step, asks once, then runs them in order. Create them with “Macros…” in the palette. Admin commands cannot be part of a macro.
-- **Utilities** – calculator, unit and date conversions, copy to clipboard.
+- **Utilities** – calculator, unit and date conversions, copy to clipboard, quick timers (`timer 25`, `timer 10 min`, `timer 1h30 focus`) with browser notification.
+- **Timers** – type `timer <duration>` to start a countdown that notifies you when it rings; type `timer` to see running timers and cancel one. Timers survive a reload.
 - **Admin** – create/disable users, add to groups, enable apps, open the logs, always with a double confirmation.
 
 Natural-language input works in Italian, German, English, French and Spanish.

@@ -43,6 +43,7 @@ import {
 	validateMacro,
 } from './macros'
 import { escapeHtml, forget, frecency, remember } from './ranking'
+import { restoreTimers } from './timers'
 import type { ActionResult, AppContext, BootInfo, Item, Macro, MacroStep, ParamSpec, PreviewLine } from './types'
 
 type RegisterableCommand = import('./global').KommandoCommand
@@ -104,6 +105,7 @@ let eventsAdded = false
 
 async function ensureBoot(): Promise<BootInfo> {
 	if (boot) return boot
+	restoreTimers()
 	const { getBoot } = await import('./api')
 	boot = await getBoot()
 	const stored = boot.settings?.personal?.macros

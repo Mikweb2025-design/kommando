@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 - 2026-12-20
+
+### Added
+- **Quick timers.** Type `timer 25`, `timer 10 min`, `timer 1h30` or `timer 90s focus` in the palette: Enter starts a
+  countdown and the browser notifies you when it rings. Type `timer` to see running timers (Enter cancels one).
+  Timers survive a reload. New `src/timers.ts`, `tests/timers.test.ts`.
+
+
 ## 0.4.0 – 2026-12-20
 
 - **Macros.** Type a word, run a sequence of commands. A macro is a name plus steps (any palette command, with optional `key=value` arguments), e.g. `standup` = set status → open Calendar. Matching macros show up first in the results; running one opens a confirmation that lists every step, then runs them in order and stops at the first error.

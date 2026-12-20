@@ -49,6 +49,7 @@ import {
 	type ParsedTimeRange,
 } from './parser'
 import { fuzzyScore, highlight, recentIds } from './ranking'
+import { cancelTimer, formatRemaining, loadTimers, parseTimer, startTimer } from './timers'
 import type { AppContext, BootInfo, Item, ParamSpec, PreviewLine } from './types'
 
 const TALK_APP = 'spreed'
@@ -1396,6 +1397,54 @@ export function utilityItems(term: string): Item[] {
 				preview: [{ label: 'Time', value: label, tone: 'strong' }, { label: 'Time zone', value: zone }],
 			})
 		}
+	}
+	const timer = parseTimer(t)
+	if (timer) {
+		const formatted = formatRemaining(timer.ms)
+		out.push({
+			id: `timer:start:${t}`,
+			group: 'action',
+			title: `⏱️ ${formatted}${timer.label ? ' · ' + timer.label : ''}`,
+			subtitle: 'Start a timer — notifies you when it rings',
+			icon: '⏱️',
+			keywords: ['timer', 'countdown', 'pomodoro', 'promemoria'],
+			run: async () => {
+				if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+					try { await Notification.requestPermission() } catch { /* ignore */ }
+				}
+				startTimer(timer.label, timer.ms)
+				return { message: `Timer started: ${formatted}${timer.label ? ' · ' + timer.label : ''}` }
+			},
+			preview: [
+				{ label: 'Timer', value: formatted, tone: 'strong' },
+				...(timer.label ? [{ label: 'Label', value: timer.label }] : []),
+				{ label: 'Enter', value: 'Starts the countdown; you get a browser notification when it rings' },
+			],
+		})
+	} else if (/^(?:timer|timers|countdown|countdowns|temporizzer|timer\s+list)$/i.test(t)) {
+		for (const active of loadTimers()) {
+			const left = formatRemaining(active.endAt - Date.now())
+			out.push({
+				id: `timer:active:${active.id}`,
+				group: 'action',
+				title: `⏱️ ${left}${active.label ? ' · ' + active.label : ''}`,
+				subtitle: 'Timer running — Enter cancels it',
+				icon: '⏱️',
+				run: async () => {
+					cancelTimer(active.id)
+					return { message: 'Timer cancelled' }
+				},
+				preview: [{ label: 'Remaining', value: left, tone: 'strong' }, { label: 'Enter', value: 'Cancels this timer' }],
+			})
+		}
+		out.push({
+			id: 'timer:help',
+			group: 'action',
+			title: 'Timer: “timer 25” or “timer 10 min”',
+			subtitle: 'Type a duration in minutes (default), hours, seconds or with a label',
+			icon: '⏱️',
+			keywords: ['timer', 'countdown', 'pomodoro'],
+		})
 	}
 	if (/^(?:help|aiuto|hilfe|aide|ayuda|\?)$/i.test(t)) out.push(helpItem())
 	return out
