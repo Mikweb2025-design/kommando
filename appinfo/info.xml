@@ -28,7 +28,7 @@ No mouse, no app switching. Kommando searches and acts through the official Next
 
 **Private by design.** No data leaves your server. Kommando only uses APIs you already have access to; nothing is executed without preview and confirmation. See `docs/API.md`.
 ]]></description>
-    <version>0.3.2</version>
+    <version>0.3.3</version>
     <licence>AGPL-3.0-or-later</licence>
     <author>Kommando contributors</author>
     <namespace>Kommando</namespace>
@@ -38,6 +38,7 @@ No mouse, no app switching. Kommando searches and acts through the official Next
     <website>https://github.com/Mikweb2025-design/kommando</website>
     <bugs>https://github.com/Mikweb2025-design/kommando/issues</bugs>
     <repository type="git">https://github.com/Mikweb2025-design/kommando.git</repository>
+    <screenshot small-thumbnail="https://github.com/Mikweb2025-design/kommando/raw/main/docs/screenshots/store-hero.png">https://github.com/Mikweb2025-design/kommando/raw/main/docs/screenshots/store-hero.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/kommando/raw/main/docs/kommando-demo.gif</screenshot>
     <dependencies>
         <php min-version="8.1"/>

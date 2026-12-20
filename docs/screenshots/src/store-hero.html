@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Kommando store hero</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1600px;height:900px;overflow:hidden;background:#070d1a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:#eaf3ff}
+.stage{position:relative;width:1600px;height:900px;overflow:hidden;background:radial-gradient(1100px 700px at 78% 6%,#12386e 0%,transparent 60%),radial-gradient(900px 600px at 0% 100%,#0e2f4a 0%,transparent 60%),#070d1a}
+.blob{position:absolute;border-radius:50%;filter:blur(100px)}
+.b1{width:520px;height:520px;left:-140px;top:-160px;background:#2563eb;opacity:.42}
+.b2{width:480px;height:480px;left:560px;top:420px;background:#38bdf8;opacity:.18}
+.b3{width:520px;height:420px;right:-140px;bottom:-140px;background:#8b5cf6;opacity:.3}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(70% 70% at 50% 50%,#000,transparent)}
+h1{position:absolute;left:84px;top:62px;font-size:100px;line-height:1.02;font-weight:850;letter-spacing:-.04em;background:linear-gradient(95deg,#fff 5%,#93c5fd 52%,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{position:absolute;left:88px;top:288px;font-size:29px;font-weight:500;color:#a8c6ea;max-width:880px;line-height:1.38}
+.sub b{color:#fff}
+.badge{position:absolute;right:84px;top:70px;display:flex;align-items:center;gap:12px;padding:11px 20px;border-radius:999px;background:rgba(56,189,248,.14);border:1px solid rgba(125,211,252,.5);font-size:20px;font-weight:650;color:#bae6fd}
+.badge svg{width:22px;height:22px}
+svg.art{position:absolute;left:0;top:0;width:1600px;height:900px;pointer-events:none}
+.card{position:absolute;left:1010px;width:510px;height:100px;border-radius:22px;padding:15px 22px;background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(14px);box-shadow:0 20px 40px rgba(0,0,0,.35);display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center}
+.ico{width:48px;height:48px;border-radius:15px;display:grid;place-items:center}
+.ico svg{width:26px;height:26px}
+.card .t{font-size:21px;font-weight:700;line-height:1.2}
+.card .d{font-size:15px;color:#8fb2dd;margin-top:3px}
+.card .r{text-align:right;font-size:34px;font-weight:850;font-variant-numeric:tabular-nums;line-height:1}
+.card .r small{display:block;font-size:14px;font-weight:650;margin-top:5px}
+.chips{position:absolute;left:84px;right:84px;bottom:46px;display:flex;gap:14px;flex-wrap:wrap}
+.chip{padding:11px 20px;border-radius:999px;font-size:21px;font-weight:650;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);color:#d7e8fb;display:flex;gap:9px;align-items:center}
+.chip i{width:10px;height:10px;border-radius:50%}
+
+</style></head><body>
+<div class="stage">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="grid"></div>
+  <h1>Press Ctrl+K.<br>Done.</h1>
+  <div class="sub"><b>One shortcut for all of Nextcloud.</b> Search and act on files, people, Talk, Calendar, Deck, Notes and tasks - in plain words.</div>
+  <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-5"/></svg>Runs inside your own Nextcloud</div>
+<svg class="art" viewBox="0 0 1600 900"><defs><filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="24" stdDeviation="26" flood-color="#000" flood-opacity=".55"/></filter></defs>
+<rect x="90" y="410" width="820" height="330" rx="24" fill="#10192e" stroke="rgba(148,197,255,.35)" stroke-width="1.500" filter="url(#sh)"/>
+<rect x="90" y="410" width="820" height="76" rx="24" fill="rgba(56,189,248,.08)"/>
+<g transform="translate(118 434)" fill="none" stroke="#7dd3fc" stroke-width="2.500" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="M26 26l-6.500-6.500"/></g>
+<text x="168" y="459" fill="#f0f7ff" font-size="27" font-weight="650">meeting with Anna tomorrow at 10</text><rect x="638" y="432" width="3" height="32" fill="#38bdf8"/>
+<g><rect x="818" y="431" width="64" height="34" rx="9" fill="rgba(255,255,255,.1)" stroke="rgba(255,255,255,.25)"/><text x="850" y="455" fill="#cfe6ff" font-size="19" font-weight="700" text-anchor="middle">Ctrl K</text></g>
+<rect x="104" y="504" width="792" height="52" rx="13" fill="rgba(56,189,248,.18)" stroke="rgba(125,211,252,.5)"/>
+<circle cx="136" cy="530" r="9" fill="#38bdf8"/>
+<text x="164" y="526" fill="#f0f7ff" font-size="21" font-weight="700">Create event: meeting with Anna</text><text x="164" y="546" fill="#8fb4de" font-size="15">Tomorrow 10:00 - 11:00 - Anna is free</text>
+<text x="876" y="537" fill="#7dd3fc" font-size="17" font-weight="750" text-anchor="end">Enter</text>
+<circle cx="136" cy="586" r="9" fill="#34d399"/>
+<text x="164" y="582" fill="#f0f7ff" font-size="21" font-weight="700">Message Anna in Talk</text><text x="164" y="602" fill="#8fb4de" font-size="15">Open conversation</text>
+<circle cx="136" cy="642" r="9" fill="#fbbf24"/>
+<text x="164" y="638" fill="#f0f7ff" font-size="21" font-weight="700">Search files: budget 2027.xlsx</text><text x="164" y="658" fill="#8fb4de" font-size="15">Documents / Finance</text>
+<circle cx="136" cy="698" r="9" fill="#f472b6"/>
+<text x="164" y="694" fill="#f0f7ff" font-size="21" font-weight="700">Status: do not disturb until 14:00</text><text x="164" y="714" fill="#8fb4de" font-size="15">Set status</text>
+</svg>
+  <div class="card" style="top:200px"><div class="ico" style="background:#fbbf2438;color:#fbbf24"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg></div><div><div class="t">Files</div><div class="d">Search, share, move, tag</div></div><div class="r" style="color:#fbbf24">Ctrl K<small style="color:#fbbf24">on any page</small></div></div>
+  <div class="card" style="top:340px"><div class="ico" style="background:#34d39938;color:#34d399"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.500"/><path d="M3 20c0-3.500 3-5.500 6-5.500s6 2 6 5.500M15 20c0-2 1.500-3.500 3.500-3.500S22 18 22 20"/></svg></div><div><div class="t">People and Talk</div><div class="d">Message, call, share a file</div></div><div class="r" style="color:#34d399">Talk<small style="color:#34d399">in one line</small></div></div>
+  <div class="card" style="top:480px"><div class="ico" style="background:#38bdf838;color:#38bdf8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><div><div class="t">Calendar</div><div class="d">Checks availability, invites</div></div><div class="r" style="color:#38bdf8">10:00<small style="color:#38bdf8">tomorrow</small></div></div>
+  <div class="card" style="top:620px"><div class="ico" style="background:#f472b638;color:#f472b6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div><div><div class="t">Tasks, Deck, Notes</div><div class="d">task: call Bianchi on Friday !high</div></div><div class="r" style="color:#f472b6">5<small style="color:#f472b6">languages</small></div></div>
+  <div class="chips"><span class="chip"><i style="background:#38bdf8"></i>Files</span><span class="chip"><i style="background:#34d399"></i>People</span><span class="chip"><i style="background:#fbbf24"></i>Talk</span><span class="chip"><i style="background:#f472b6"></i>Calendar</span><span class="chip"><i style="background:#a78bfa"></i>Deck &amp; Notes</span><span class="chip"><i style="background:#67e8f9"></i>Status</span><span class="chip"><i style="background:#93c5fd"></i>IT · DE · EN · FR · ES</span></div>
+</div>
+</body></html>

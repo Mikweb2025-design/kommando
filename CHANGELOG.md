@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3 – 2026-12-20
+
+- New headline picture for the Nextcloud App Store ("Press Ctrl+K. Done."). No code changes.
+
 ## 0.3.2 – 2026-12-15
 
 - Demo animation lightened (640 px, 10 fps, 96 colours, under 2 MiB) and shown as screenshot on the Nextcloud App Store.
