@@ -20,6 +20,7 @@ export interface ParsedCommand {
 		| 'message'
 		| 'call'
 		| 'mail'
+		| 'about'
 		| 'search'
 	title: string
 	people: string[]
@@ -323,6 +324,9 @@ function displayName(name: string): string {
 }
 
 export function parseLocation(text: string): string | undefined {
+	// "in Blue room", "in the Blue room"; a number after it means "in meeting room 42".
+	const named = text.match(/\bin\s+(?:the\s+)?((?!the\b)[\p{L}\p{N}'’\-]+\s+(?:meeting\s+)?room)\b(?!\s+\d)/iu)
+	if (named) return named[1]
 	const m = text.match(/\b(?:sala|aula|stanza|raum|room|salle|salon|sala de)\s+([\p{L}\p{N} .'’\-]{2,40})/iu)
 	if (!m) return undefined
 	return m[1].replace(/\s+(?:con|with|mit|per|for|e|and|und)\b.*$/i, '').trim()
@@ -388,6 +392,24 @@ function statusFromText(text: string, now: Date): ParsedCommand['status'] {
 	return { status, message: message || undefined, clearAt }
 }
 
+/**
+ * "about Anna", "über Anna", "su Anna", "à propos d'Anna", "sobre Anna" and friends.
+ * Returns the name, or null when the sentence asks for something else.
+ */
+export function parseAbout(text: string): string | null {
+	const words = [
+		'orbit',
+		"(?:everything |all |more )?about", "who(?: i|')s",
+		'(?:alles |infos? )?(?:über|ueber)', 'wer ist',
+		'(?:tutto |info(?:rmazioni)? )?su(?: di)?', "chi (?:è|e'|e)",
+		'(?:tout |infos? )?sur', '(?:à|a) propos de', 'qui est',
+		'(?:todo |info(?:rmación)? )?sobre', 'acerca de', 'qui[eé]n es',
+	].join('|')
+	const m = text.trim().replace(/[’‘]/g, "'").match(new RegExp(`^(?:(?:${words})(?:\\s*:\\s*|\\s+)|(?:à|a) propos d')(.+)$`, 'iu'))
+	const name = (m?.[1] ?? '').replace(/^[@"“„«\s]+|["”“»?!.\s]+$/g, '').replace(/\s+/g, ' ')
+	return name.length >= 2 && name.length <= 60 && /^\p{L}/u.test(name) ? displayName(name) : null
+}
+
 export function parseCommand(text: string, now = new Date()): ParsedCommand {
 	const raw = text.trim()
 	const t = normalize(raw)
@@ -429,6 +451,11 @@ export function parseCommand(text: string, now = new Date()): ParsedCommand {
 	const note = raw.match(/^\s*(?:nota|note|notiz|notizen)\b[:\s]*(.*)$/i)
 	if (note) {
 		return { ...base, intent: 'note', title: note[1] || 'Note' }
+	}
+
+	const about = parseAbout(raw)
+	if (about) {
+		return { ...base, intent: 'about', people: [about], title: about }
 	}
 
 	const card = raw.match(/^\s*(?:card|karte|tarjeta|carte)\b[:\s]*(.*)$/i)

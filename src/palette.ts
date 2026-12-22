@@ -1,11 +1,13 @@
 /**
  * Kommando palette. Loaded lazily by the boot bundle on first use.
  */
-import { iconSvg } from './icons'
-import { translate as t } from '@nextcloud/l10n'
-import { copyToClipboard } from './api'
+import { groupSvg, iconSvg } from './icons'
+import { getLanguage, translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
+import { appApi, copyToClipboard, getJson, ocs } from './api'
 import {
 	GROUP_TITLES,
+	aboutItems,
 	appItems,
 	catalogItems,
 	commandPool,
@@ -16,8 +18,10 @@ import {
 	knownCommandEntries,
 	liveItems,
 	localMatches,
+	mergePeople,
 	naturalLanguageItems,
 	noteSearchItems,
+	orbitActionItem,
 	peopleItems,
 	phpCommandItems,
 	quickItems,
@@ -43,8 +47,9 @@ import {
 	validateMacro,
 } from './macros'
 import { escapeHtml, forget, frecency, remember } from './ranking'
+import { parseAbout } from './parser'
 import { restoreTimers } from './timers'
-import type { ActionResult, AppContext, BootInfo, Item, Macro, MacroStep, ParamSpec, PreviewLine } from './types'
+import type { ActionResult, AppContext, BootInfo, Item, Macro, MacroStep, OrbitPerson, OrbitView, ParamSpec, PreviewLine } from './types'
 
 type RegisterableCommand = import('./global').KommandoCommand
 
@@ -70,6 +75,8 @@ interface State {
 	loading: boolean
 	previewToken: number
 	editor: MacroEditorState | null
+	/** Open Orbit view and the query to return to. */
+	orbit: { view: OrbitView; back: string } | null
 }
 
 const MAX_ITEMS = 40
@@ -84,6 +91,7 @@ const state: State = {
 	loading: false,
 	previewToken: 0,
 	editor: null,
+	orbit: null,
 }
 
 let boot: BootInfo | null = null
@@ -132,6 +140,7 @@ function build(): void {
 					placeholder="${escapeHtml(t('kommando', 'Search or type a command…'))}">
 				<kbd class="kommando__esc">esc</kbd>
 			</div>
+			<div class="kommando__orbit" id="kommando-orbit"></div>
 			<div class="kommando__body">
 				<div class="kommando__list" id="kommando-listbox" role="listbox" aria-label="${escapeHtml(t('kommando', 'Results'))}"></div>
 				<aside class="kommando__preview" id="kommando-preview"></aside>
@@ -160,6 +169,12 @@ function build(): void {
 			event.preventDefault()
 			event.stopPropagation()
 			closeEditorStep()
+		} else if (event.key === 'Escape' && (state.form || state.confirm)) {
+			// The focus is on a field or button of the form, not in the search box.
+			// Stop here: redrawing removes the field, and the page would see Escape again.
+			event.stopPropagation()
+			onKeydown(event)
+			input?.focus()
 		}
 	})
 	document.addEventListener('keydown', onGlobalKeydown)
@@ -181,6 +196,7 @@ async function open(): Promise<void> {
 	state.form = null
 	state.confirm = null
 	state.editor = null
+	endOrbit()
 	state.selected = 0
 	state.items = []
 	if (input) input.value = ''
@@ -225,7 +241,9 @@ function close(): void {
 	state.open = false
 	root?.classList.remove('is-open')
 	window.setTimeout(() => {
-		if (!state.open && root) root.hidden = true
+		if (state.open) return
+		if (root) root.hidden = true
+		endOrbit()
 	}, 160)
 	document.body.classList.remove('kommando-open')
 	lastFocused?.focus?.()
@@ -241,7 +259,7 @@ async function addEventsLater(): Promise<void> {
 	eventsAdded = true
 	try {
 		const items = await eventItems(boot)
-		if (!state.open || state.query !== '' || state.form) return
+		if (!state.open || state.query !== '' || state.form || state.orbit) return
 		state.items = [...state.items, ...items.slice(0, 6)]
 		state.filtered = state.items
 		render(false)
@@ -267,7 +285,7 @@ async function addPhpLater(): Promise<void> {
 				group: 'app',
 			})),
 		)
-		if (state.open && !state.form) {
+		if (state.open && !state.form && !state.orbit && state.query === '') {
 			state.items = [...catalogItems(boot as BootInfo), ...appItems(boot as BootInfo), ...items]
 			state.filtered = state.items
 			render(false)
@@ -283,6 +301,11 @@ async function addPhpLater(): Promise<void> {
 
 function onQueryChanged(): void {
 	const query = state.query
+	if (state.orbit && !state.form && !state.confirm) {
+		state.orbit.view.filter(query)
+		return
+	}
+	endOrbit()
 	state.form = null
 	state.confirm = null
 	state.editor = null
@@ -359,15 +382,19 @@ async function runSearch(query: string): Promise<void> {
 				state.selected = 0
 				render()
 			}
-			const live = await liveItems(q, boot, ctx)
-			items = groupItems(dedupe([...instant, ...live]), instant[0]?.group)
+			const about = parseAbout(q)
+			const [live, people] = await Promise.all([
+				liveItems(q, boot, ctx),
+				about ? aboutItems(about, boot, ctx) : q.length >= 2 && q.length <= 60 ? peopleItems(q, 4) : [],
+			])
+			items = about
+				? groupItems(dedupe([...people, ...instant, ...live]), people.length ? 'person' : instant[0]?.group)
+				: groupItems(dedupe([...instant, ...mergePeople(people, live)]), instant[0]?.group)
 		}
 	} catch {
 		items = []
 	}
-	if (state.query !== query && state.query.trim() !== q) {
-		if (state.query !== query) return
-	}
+	if (state.orbit || (state.query !== query && state.query.trim() !== q)) return
 	state.items = items.slice(0, MAX_ITEMS)
 	state.filtered = state.items
 	state.loading = false
@@ -435,6 +462,15 @@ function prefixFor(query: string): string {
 /* ------------------------------------------------------------------ */
 
 function render(scroll = true): void {
+	// A command started from Orbit uses the normal form and confirmation; afterwards Orbit is back.
+	const orbit = state.orbit !== null && !state.editor && !state.form && !state.confirm
+	if (root && orbit !== root.classList.contains('is-orbit')) {
+		root.classList.toggle('is-orbit', orbit)
+		if (orbit) {
+			state.orbit?.view.refresh()
+			input?.focus()
+		}
+	}
 	if (state.editor) {
 		renderEditor()
 		return
@@ -447,6 +483,7 @@ function render(scroll = true): void {
 		renderConfirm()
 		return
 	}
+	if (state.orbit) return
 	if (!state.filtered.length) {
 		renderList(
 			state.loading
@@ -605,7 +642,9 @@ function renderPreview(lines: PreviewLine[], item?: Item): void {
 			</div>`,
 		)
 		.join('')
-	const hint = item.confirm
+	const hint = item.orbit
+		? `<div class="kommando__preview-note">${escapeHtml(t('kommando', 'Press Enter to open Orbit'))}</div>`
+		: item.confirm
 		? `<div class="kommando__preview-note">${escapeHtml(t('kommando', 'Press Enter, then Enter again to confirm'))}</div>`
 		: item.params?.length
 			? `<div class="kommando__preview-note">${escapeHtml(t('kommando', 'Press Enter to configure'))}</div>`
@@ -666,10 +705,18 @@ function onKeydown(event: KeyboardEvent): void {
 			cancelConfirm()
 			return
 		}
+		if (state.orbit) {
+			state.orbit.view.key(event)
+			return
+		}
 		close()
 		return
 	}
 	if (state.editor) return
+	if (state.orbit && !state.form && !state.confirm) {
+		state.orbit.view.key(event)
+		return
+	}
 	if (state.form) {
 		if (event.key === 'Enter') {
 			event.preventDefault()
@@ -741,6 +788,32 @@ async function activate(): Promise<void> {
 		openEditor()
 		return
 	}
+	if (item.id === 'action:orbit' && input) {
+		// Enter can be faster than the people search: keep the name, open the one match directly.
+		const name = parseAbout(state.query) ?? ''
+		if (name && boot) {
+			const query = state.query
+			const people = (await aboutItems(name, boot, ctx).catch(() => [])).filter((found) => found.orbit)
+			if (!state.open || state.orbit || state.query !== query) return
+			if (people.length === 1 && people[0].orbit) {
+				await openOrbit(people[0].orbit)
+				return
+			}
+		}
+		input.value = '@' + name
+		state.query = input.value
+		onQueryChanged()
+		return
+	}
+	if (item.orbit) {
+		await openOrbit(item.orbit)
+		return
+	}
+	await beginItem(item)
+}
+
+/** Form first, then build, then confirmation or run. */
+async function beginItem(item: Item): Promise<void> {
 	if (item.params && item.params.length > 0) {
 		state.form = { item, values: { ...(item.args ?? {}) }, specs: item.params }
 		render()
@@ -758,6 +831,11 @@ async function activate(): Promise<void> {
 	await startItem(item)
 }
 
+/** Local usage ranking. Commands started from Orbit name a person and are never written down. */
+function note(id: string): void {
+	if (!state.orbit) remember(id)
+}
+
 async function startItem(item: Item): Promise<void> {
 	if (item.build) {
 		try {
@@ -773,7 +851,7 @@ async function startItem(item: Item): Promise<void> {
 		return
 	}
 	if (item.href && !item.run) {
-		remember(item.id)
+		note(item.id)
 		window.location.href = item.href
 		if (!item.newTab) close()
 		return
@@ -788,7 +866,7 @@ async function startItem(item: Item): Promise<void> {
 		return
 	}
 	if (item.href) {
-		remember(item.id)
+		note(item.id)
 		window.location.href = item.href
 	}
 }
@@ -796,7 +874,7 @@ async function startItem(item: Item): Promise<void> {
 async function execute(item: Item): Promise<void> {
 	try {
 		const result = await item.run?.({ ...(item.args ?? {}) })
-		remember(item.id)
+		note(item.id)
 		close()
 		if (result) {
 			toast(result.message, false, result.undo)
@@ -809,7 +887,99 @@ async function execute(item: Item): Promise<void> {
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error)
 		toast(t('kommando', 'Could not run the command') + ': ' + message, true)
+		if (state.open) render()
 	}
+}
+
+/* ------------------------------------------------------------------ */
+/* Orbit                                                               */
+/* ------------------------------------------------------------------ */
+
+let orbitBundle: Promise<void> | null = null
+
+/** Loads the Orbit script and its styles the first time they are needed. */
+function loadOrbit(): Promise<void> {
+	orbitBundle ??= new Promise<void>((resolve, reject) => {
+		const self = (document.getElementById('kommando-palette-script') as HTMLScriptElement | null)?.src ?? ''
+		const base = self ? self.replace(/kommando-palette\.js.*$/, '') : generateUrl('/apps/kommando/js/')
+		const version = self.match(/\?.*$/)?.[0] ?? ''
+		const style = document.createElement('link')
+		style.rel = 'stylesheet'
+		style.href = base + '../css/kommando-orbit.css' + version
+		const script = document.createElement('script')
+		script.src = base + 'kommando-orbit.js' + version
+		script.async = true
+		const nonce = document.querySelector<HTMLMetaElement>('meta[name="csp-nonce"]')?.content
+		if (nonce) script.setAttribute('nonce', nonce)
+		const styled = new Promise<void>((done) => {
+			style.addEventListener('load', () => done())
+			style.addEventListener('error', () => done())
+		})
+		script.addEventListener('load', () => void styled.then(resolve))
+		script.addEventListener('error', () => reject(new Error('orbit script failed')))
+		document.head.append(style, script)
+	}).catch((error) => {
+		orbitBundle = null
+		throw error
+	})
+	return orbitBundle
+}
+
+async function openOrbit(person: OrbitPerson): Promise<void> {
+	const mount = root?.querySelector<HTMLElement>('#kommando-orbit')
+	if (!mount || !input || !boot) return
+	const back = state.query
+	try {
+		await loadOrbit()
+	} catch {
+		toast(t('kommando', 'Orbit could not be loaded'), true)
+		return
+	}
+	const create = window.__kommandoOrbit
+	if (!create || !state.open || state.query !== back) return
+	const info = boot
+	const plain = { escape: false, sanitize: false } as { escape?: boolean }
+	const text = (key: string, vars: Record<string, string | number> = {}) => t('kommando', key, vars, undefined, plain)
+	input.value = ''
+	state.query = ''
+	input.placeholder = text('Filter what connects you and {name}…', { name: person.label })
+	// Visible before it is built, so the first drawing already knows its size.
+	root?.classList.add('is-orbit')
+	const view = create({
+		person,
+		boot: info,
+		mount,
+		input,
+		locale: getLanguage().replace(/_/g, '-'),
+		t: text,
+		icon: (name) => groupSvg(name) ?? '',
+		url: (path) => generateUrl(path),
+		ocs: (path, params) => ocs(path, params),
+		api: (path, params) => appApi(path, params),
+		get: (path) => getJson(path),
+		act: (action, context) => void beginItem(orbitActionItem(action, context, info)),
+		navigate: (href) => {
+			window.location.href = href
+			close()
+		},
+		leave: () => {
+			endOrbit()
+			state.query = back
+			if (input) input.value = back
+			render()
+			input?.focus()
+		},
+	})
+	state.orbit = { view, back }
+}
+
+function endOrbit(): void {
+	if (!state.orbit) return
+	state.orbit.view.destroy()
+	state.orbit = null
+	root?.classList.remove('is-orbit')
+	input?.setAttribute('aria-controls', 'kommando-listbox')
+	if (input) input.placeholder = t('kommando', 'Search or type a command…')
 }
 
 /* ------------------------------------------------------------------ */
@@ -1006,7 +1176,9 @@ async function submitForm(): Promise<void> {
 		const built = form.item.build ? await form.item.build(form.values) : { ...form.item, args: form.values }
 		await startItem(built)
 	} catch (error) {
-		toast(String(error), true)
+		// The form is still on screen: keep it usable instead of leaving a dead one.
+		state.form = form
+		toast(error instanceof Error ? error.message : String(error), true)
 	}
 }
 

@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Kommando\Service;
 
 use DateTimeImmutable;
-use DateTimeInterface;
 use DateTimeZone;
 use OCP\Calendar\IAvailabilityResult;
 use OCP\Calendar\ICreateFromString;
@@ -16,7 +15,6 @@ use OCP\Calendar\IManager;
 use OCP\Constants;
 use OCP\IConfig;
 use OCP\IUserSession;
-use Sabre\VObject\Reader;
 use Throwable;
 
 /** Thin helpers around the official calendar API. */
@@ -48,75 +46,46 @@ class CalendarService {
 			return [];
 		}
 		foreach ($results as $row) {
-			$data = $row['calendardata'] ?? null;
-			if (!is_string($data)) {
-				continue;
-			}
-			try {
-				$vcal = Reader::read($data);
-				if (!isset($vcal->VEVENT)) {
-					continue;
+			// The calendar API already expands recurring events inside the time range.
+			foreach ($row['objects'] ?? [] as $object) {
+				$ev = is_array($object) ? $this->eventToArray($object, (string)($row['calendar-key'] ?? ''), (string)($row['uri'] ?? '')) : null;
+				if ($ev !== null) {
+					$out[] = $ev;
 				}
-				$events = [];
-				try {
-					$events = $vcal->expand($start, $end);
-				} catch (Throwable) {
-					$events = [$vcal];
-				}
-				foreach ($events as $obj) {
-					if (!isset($obj->VEVENT)) {
-						continue;
-					}
-					foreach ($obj->VEVENT as $vevent) {
-						$ev = $this->eventToArray($vevent, (string)($row['calendar-key'] ?? ''), (string)($row['uri'] ?? ''));
-						if ($ev !== null) {
-							$out[] = $ev;
-						}
-					}
-				}
-			} catch (Throwable) {
-				continue;
 			}
 		}
 		usort($out, static fn (array $a, array $b): int => strcmp($a['start'], $b['start']));
 		return array_slice($out, 0, $limit);
 	}
 
-	private function eventToArray($vevent, string $calendarKey, string $uri): ?array {
-		try {
-			$dtstart = $vevent->DTSTART;
-			if ($dtstart === null) {
-				return null;
-			}
-			$start = $dtstart->getDateTime();
-			$dtend = $vevent->DTEND;
-			$end = $dtend !== null ? $dtend->getDateTime() : $start->modify('+1 hour');
-			$attendees = [];
-			foreach ($vevent->ATTENDEE ?? [] as $attendee) {
-				$email = (string)$attendee;
-				if (str_starts_with($email, 'mailto:')) {
-					$email = substr($email, 7);
-				}
-				$name = isset($attendee['CN']) ? (string)$attendee['CN'] : $email;
-				if ($email !== '') {
-					$attendees[] = ['email' => $email, 'name' => $name];
-				}
-			}
-			return [
-				'id' => (string)($vevent->UID ?? $uri),
-				'uri' => $uri,
-				'calendar' => $calendarKey,
-				'title' => (string)($vevent->SUMMARY ?? ''),
-				'start' => $start->format('c'),
-				'end' => $end->format('c'),
-				'allDay' => $dtstart->hasTime() === false,
-				'location' => (string)($vevent->LOCATION ?? ''),
-				'description' => (string)($vevent->DESCRIPTION ?? ''),
-				'attendees' => $attendees,
-			];
-		} catch (Throwable) {
+	private function eventToArray(array $object, string $calendarKey, string $uri): ?array {
+		$event = OrbitRules::event($object);
+		if ($event === null) {
 			return null;
 		}
+		$zone = $this->timezone();
+		$iso = static fn (int $time): string => $event['allDay']
+			? gmdate('Y-m-d\TH:i:s', $time)
+			: (new DateTimeImmutable('@' . $time))->setTimezone($zone)->format('c');
+		$attendees = [];
+		foreach ($object['ATTENDEE'] ?? [] as $attendee) {
+			$email = is_array($attendee) && is_scalar($attendee[0] ?? null) ? OrbitRules::address((string)$attendee[0]) : '';
+			if ($email !== '') {
+				$attendees[] = ['email' => $email, 'name' => (string)($attendee[1]['CN'] ?? $email)];
+			}
+		}
+		return [
+			'id' => OrbitRules::text($object, 'UID') ?: $uri,
+			'uri' => $uri,
+			'calendar' => $calendarKey,
+			'title' => $event['title'],
+			'start' => $iso($event['start']),
+			'end' => $iso($event['end']),
+			'allDay' => $event['allDay'],
+			'location' => $event['location'],
+			'description' => OrbitRules::text($object, 'DESCRIPTION'),
+			'attendees' => $attendees,
+		];
 	}
 
 	/** @return list<array{email:string,available:bool}> */

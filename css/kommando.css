@@ -588,9 +588,6 @@
 	font-weight: 700;
 }
 
-#kommando-root .kommando__confirm .kommando__preview-row {
-	padding: 0 4px;
-}
 
 #kommando-root .kommando__confirm-actions {
 	display: flex;
@@ -750,7 +747,6 @@
 	-webkit-backdrop-filter: blur(18px) saturate(150%);
 	font-size: 13.5px;
 	font-weight: 500;
-	z-index: 5;
 	animation: kommando-toast-in 0.28s var(--kommando-ease);
 }
 
@@ -849,6 +845,21 @@
 @media (max-width: 720px) {
 	#kommando-root.kommando {
 		align-items: stretch;
+	}
+
+	/* The confirmation already shows everything; leave it the whole screen. */
+	#kommando-root .kommando__body:has(.kommando__confirm) {
+		display: block;
+	}
+
+	#kommando-root .kommando__body:has(.kommando__confirm) .kommando__list {
+		height: 100%;
+		max-height: none;
+		box-sizing: border-box;
+	}
+
+	#kommando-root .kommando__body:has(.kommando__confirm) .kommando__preview {
+		display: none;
 	}
 
 	#kommando-root .kommando__dialog {
@@ -1303,13 +1314,23 @@ body.kommando-open {
 
 /* Macros */
 #kommando-root .kommando__macros, #kommando-root .kommando__macro-form { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
-#kommando-root .kommando__macro-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--color-border, rgba(127,127,127,.25)); background: var(--color-background-hover, rgba(127,127,127,.06)); }
+#kommando-root .kommando__macro-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05); }
 #kommando-root .kommando__macro-row.is-off { opacity: .55; } #kommando-root .kommando__macro-row.is-example { border-style: dashed; }
-#kommando-root .kommando__macro-main { display: flex; flex-direction: column; min-width: 0; gap: 2px; } #kommando-root .kommando__macro-main b { font-size: 15px; } #kommando-root .kommando__macro-main span { font-size: 12.5px; color: var(--color-text-maxcontrast, #767676); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#kommando-root .kommando__macro-main { display: flex; flex-direction: column; min-width: 0; gap: 2px; } #kommando-root .kommando__macro-main b { font-size: 15px; } #kommando-root .kommando__macro-main span { font-size: 12.5px; color: var(--kommando-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #kommando-root .kommando__macro-btns { display: flex; gap: 6px; flex-shrink: 0; }
-#kommando-root .kommando__macro-sub { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-maxcontrast, #767676); margin-top: 4px; }
-#kommando-root .kommando__macro-empty { margin: 4px 0; color: var(--color-text-maxcontrast, #767676); }
+#kommando-root .kommando__macro-sub { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--kommando-muted); margin-top: 4px; }
+#kommando-root .kommando__macro-empty { margin: 4px 0; color: var(--kommando-muted); }
 #kommando-root .kommando__macro-steps { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; resize: vertical; min-height: 110px; }
 #kommando-root .kommando__macro-error { padding: 8px 12px; border-radius: 10px; background: var(--color-error, #c0392b); color: #fff; font-size: 13px; }
 #kommando-root .kommando__check { display: flex; align-items: center; gap: 8px; }
 #kommando-root .kommando__item[data-group="macro"] .kommando__item-icon, #kommando-root [data-group="macro"].kommando__preview-icon { background: linear-gradient(135deg, #8b5cf6, #ec4899); color: #fff; }
+
+/* A long preview scrolls, its buttons stay in reach. */
+#kommando-root .kommando__confirm .kommando__confirm-actions {
+	position: sticky;
+	bottom: -12px;
+	z-index: 1;
+	margin: 0 -6px;
+	padding: 12px 6px 14px;
+	background: linear-gradient(transparent, #12141d 12px);
+}

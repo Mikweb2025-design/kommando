@@ -1,7 +1,8 @@
 import { defineConfig } from 'vite'
 import { resolve } from 'node:path'
 
-const entry = process.env.KOMMANDO_ENTRY === 'boot' ? 'boot' : 'palette'
+const entries = { boot: 'KommandoBoot', palette: 'KommandoPalette', orbit: 'KommandoOrbit' }
+const entry = (process.env.KOMMANDO_ENTRY ?? 'palette') as keyof typeof entries
 
 export default defineConfig({
 	build: {
@@ -12,7 +13,7 @@ export default defineConfig({
 		lib: {
 			entry: resolve(process.cwd(), 'src', `${entry}.ts`),
 			formats: ['iife'],
-			name: entry === 'boot' ? 'KommandoBoot' : 'KommandoPalette',
+			name: entries[entry],
 			fileName: () => `kommando-${entry}.js`,
 		},
 		rollupOptions: {

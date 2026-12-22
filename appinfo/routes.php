@@ -14,6 +14,8 @@ return [
 		['name' => 'api#aiParse', 'url' => '/api/ai/parse', 'verb' => 'POST'],
 		['name' => 'api#commands', 'url' => '/api/commands', 'verb' => 'GET'],
 		['name' => 'api#health', 'url' => '/api/health', 'verb' => 'GET'],
+		['name' => 'orbit#agenda', 'url' => '/api/orbit/agenda', 'verb' => 'GET'],
+		['name' => 'orbit#files', 'url' => '/api/orbit/files', 'verb' => 'GET'],
 		['name' => 'api#savePersonal', 'url' => '/api/settings/personal', 'verb' => 'POST'],
 		['name' => 'api#getAdmin', 'url' => '/api/settings/admin', 'verb' => 'GET'],
 		['name' => 'api#saveAdmin', 'url' => '/api/settings/admin', 'verb' => 'POST'],

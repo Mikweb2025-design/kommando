@@ -10,6 +10,7 @@ Press **Ctrl+K** (⌘K on a Mac) on any Nextcloud page. Type what you want and r
 
 - **Files** – search, open, open the containing folder, share with people/groups/links, copy the link, create folders and documents, move, rename, favorite, tag.
 - **People** – find colleagues, see their status, message them in Talk, call, send an email, share a file.
+- **Orbit** – type `about Anna` (`über Anna`, `su Anna`): meetings, shared files, Talk, Deck cards and tasks between you and that person on one card, by recency, with “Prepare for the meeting” as a note.
 - **Talk** – open a conversation, send a message (with preview), start a call, create a group, share a file.
 - **Calendar** – “meeting with Anna tomorrow at 10 for 1 hour in room Blue”: checks availability, creates the event and invites.
 - **Tasks, Deck, Notes** – “task: call Bianchi on Friday !high”, “card: Bianchi offer in Sales/To do”, “note: meeting ideas …”.
@@ -39,13 +40,13 @@ Requirements: Nextcloud 31–35, PHP 8.1+.
 
 ```bash
 npm install
-npm run build      # js/kommando-boot.js + js/kommando-palette.js
+npm run build      # js/kommando-boot.js + js/kommando-palette.js + js/kommando-orbit.js
 npm test           # parser tests
 bin/pack.sh        # dist/kommando-<version>.tar.gz
 bin/deploy.sh root@host
 ```
 
-The boot script is ~1.7 KB gzipped and is loaded on every authenticated page; the palette (~58 KB gzipped) is loaded on the first Ctrl+K only and is then cached.
+The boot script is ~1.7 KB gzipped and is loaded on every authenticated page; the palette (~67 KB gzipped) is loaded on the first Ctrl+K only and is then cached. Orbit (~10 KB gzipped) is loaded when you first open a person.
 
 Other apps can add commands through `window.OCA.Kommando.registerCommand` and the PHP `RegisterCommandsEvent`; see [`docs/API.md`](docs/API.md) and [`docs/demo-commands.js`](docs/demo-commands.js).
 

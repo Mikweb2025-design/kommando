@@ -62,6 +62,55 @@ export interface Item {
 	weight?: number
 	/** Pre-filled arguments (from natural language or AI). */
 	args?: Record<string, string>
+	/** Enter opens Orbit for this person. */
+	orbit?: OrbitPerson
+}
+
+/** An account (uid) or a contact with an email address. */
+export interface OrbitPerson {
+	uid?: string
+	label: string
+	email?: string
+	phone?: string
+	href?: string
+}
+
+export type OrbitAction = 'message' | 'call' | 'mail' | 'share' | 'schedule' | 'note'
+
+export interface OrbitContext {
+	person: OrbitPerson
+	/** Token of the one-to-one conversation, empty when there is none yet. */
+	token: string
+	title?: string
+	body?: string
+	/** What the note will contain, without the link markup. */
+	preview?: PreviewLine[]
+}
+
+/** What the palette lends to the Orbit bundle. */
+export interface OrbitHost {
+	person: OrbitPerson
+	boot: BootInfo
+	mount: HTMLElement
+	input: HTMLInputElement
+	locale: string
+	t: (text: string, vars?: Record<string, string | number>) => string
+	icon: (name: string) => string
+	url: (path: string) => string
+	ocs: <T>(path: string, params?: Record<string, unknown>) => Promise<T>
+	api: <T>(path: string, params?: Record<string, unknown>) => Promise<T>
+	get: <T>(path: string) => Promise<T>
+	act: (action: OrbitAction, context: OrbitContext) => void
+	navigate: (href: string) => void
+	leave: () => void
+}
+
+export interface OrbitView {
+	/** True when Orbit used the key. */
+	key: (event: KeyboardEvent) => boolean
+	filter: (query: string) => void
+	refresh: () => void
+	destroy: () => void
 }
 
 /** One step of a personal macro: an existing palette command id plus optional arguments. */

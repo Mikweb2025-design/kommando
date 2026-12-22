@@ -40,6 +40,8 @@ declare global {
 		OCA?: Record<string, unknown> & { Kommando?: KommandoApi }
 		KommandoBoot?: { open: () => void; readonly ready: boolean }
 		__kommandoPending?: KommandoCommand[]
+		/** Set by the Orbit bundle once it is loaded. */
+		__kommandoOrbit?: (host: import('./types').OrbitHost) => import('./types').OrbitView
 	}
 }
 

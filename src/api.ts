@@ -27,7 +27,16 @@ const appUrl = (path: string) => generateUrl('/apps/kommando' + path)
 
 export async function getBoot(): Promise<BootInfo> {
 	const res = await axios.get(appUrl('/api/context-boot'))
-	return res.data as BootInfo
+	const boot = res.data as BootInfo
+	// Nextcloud writes de_DE or sr@latin, Intl only accepts de-DE and throws on the rest.
+	boot.user.locale = (boot.user.locale || 'en').split('@')[0].replace(/_/g, '-')
+	return boot
+}
+
+/** Plain GET on a Nextcloud route. Unlike the list helpers below it lets errors through. */
+export async function getJson<T = unknown>(path: string, params: Record<string, unknown> = {}): Promise<T> {
+	const res = await axios.get(generateUrl(path), { params, headers: { 'OCS-APIRequest': 'true' } })
+	return res.data as T
 }
 
 /** OCS GET/POST helper. */
@@ -150,6 +159,11 @@ export async function sendTalkMessage(token: string, message: string): Promise<v
 
 export async function createTalkRoom(name: string): Promise<TalkRoom> {
 	return ocs<TalkRoom>('/apps/spreed/api/v4/room', {}, 'POST', { roomType: 3, roomName: name })
+}
+
+/** Existing one-to-one conversation with the user, or a new one. */
+export async function talkOneToOne(uid: string): Promise<TalkRoom> {
+	return ocs<TalkRoom>('/apps/spreed/api/v4/room', {}, 'POST', { roomType: 1, invite: uid })
 }
 
 export async function talkAddFile(token: string, fileId: number): Promise<void> {

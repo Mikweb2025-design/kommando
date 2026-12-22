@@ -1,3 +1,4 @@
+import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
 	autocomplete,
@@ -29,6 +30,7 @@ import {
 	setFavorite,
 	setStatus,
 	sharees,
+	talkOneToOne,
 	talkRooms,
 	type CalendarEvent,
 	type DeckBoard,
@@ -50,7 +52,7 @@ import {
 } from './parser'
 import { fuzzyScore, highlight, recentIds } from './ranking'
 import { cancelTimer, formatRemaining, loadTimers, parseTimer, startTimer } from './timers'
-import type { AppContext, BootInfo, Item, ParamSpec, PreviewLine } from './types'
+import type { AppContext, BootInfo, Item, OrbitAction, OrbitContext, ParamSpec, PreviewLine } from './types'
 
 const TALK_APP = 'spreed'
 const KNOWN_APPS: Record<string, string> = {
@@ -259,6 +261,7 @@ export function catalogItems(boot: BootInfo): Item[] {
 		talkMessageWizard(boot),
 		createFolderItem(boot),
 		createDocumentItem(boot),
+		orbitItem(),
 		searchPeopleItem(),
 		boot.apps.spreed ? createRoomItem() : null,
 		mailComposeItem(),
@@ -695,15 +698,79 @@ export function macrosItem(): Item {
 	}
 }
 
+/** Starts a people search; the palette intercepts this id. */
+export function orbitItem(): Item {
+	return {
+		id: 'action:orbit',
+		group: 'person',
+		title: 'Orbit',
+		subtitle: t('kommando', 'Everything between you and one person: type “about Anna”'),
+		icon: '👤',
+		keywords: ['orbit', 'person', 'persona', 'about', 'über', 'su', 'sobre', 'à propos', 'info', '360'],
+		preview: [
+			{ label: 'Orbit', value: t('kommando', 'Meetings, shared files, Talk, Deck cards and tasks of the two of you on one card'), tone: 'strong' },
+			{ label: t('kommando', 'How'), value: t('kommando', 'Pick a person, or type “about” and a name') },
+			{ label: t('kommando', 'Privacy'), value: t('kommando', 'Only what you can already see. Nothing is stored.') },
+		],
+		run: async () => ({ message: t('kommando', 'Pick a person, or type “about” and a name') }),
+		weight: 62,
+	}
+}
+
+/** The commands Orbit offers, prefilled for one person and run through the usual preview and confirmation. */
+export function orbitActionItem(action: OrbitAction, context: OrbitContext, boot: BootInfo): Item {
+	const { person, token, title = '', body = '', preview = [] } = context
+	const conversation = async () => token || (await talkOneToOne(person.uid ?? '')).token
+	switch (action) {
+		case 'message':
+			return {
+				...talkMessageWizard(boot),
+				title: t('kommando', 'Message to {name}', { name: person.label }, undefined, PLAIN),
+				params: [{ key: 'message', label: t('kommando', 'Message'), type: 'text' }],
+				build: (args) => {
+					if (!args.message?.trim()) throw new Error(t('kommando', 'The message is empty'))
+					return {
+						...buildTalkMessage(boot, '', args.message, person.label),
+						run: async () => {
+							await sendTalkMessage(await conversation(), args.message)
+							return { message: 'Message sent' }
+						},
+					}
+				},
+			}
+		case 'call':
+			return {
+				...buildCall(person.label),
+				run: async () => {
+					window.location.href = generateUrl(`/call/${await conversation()}`)
+					return { message: `Calling ${person.label}` }
+				},
+			}
+		case 'mail': {
+			const mail = buildMail(person.email ?? '', '', '')
+			return boot.apps.mail ? mail : { ...mail, run: async () => { window.location.href = 'mailto:' + (person.email ?? '') } }
+		}
+		case 'share':
+			return { ...shareWizard(boot), args: { person: person.uid ?? '' } }
+		case 'schedule':
+			return { ...newMeetingItem(boot), args: { people: person.email ?? person.label } }
+		case 'note':
+			return { ...buildNote(title, body), title, preview, confirmLabel: t('kommando', 'Create this note') }
+	}
+}
+
+/** The names end up as text in the page, so the translation must not escape them a second time. */
+const PLAIN = { escape: false, sanitize: false } as { escape?: boolean }
+
 function helpItem(): Item {
 	return {
 		id: 'action:help',
 		group: 'action',
 		title: 'Keyboard help and all commands',
-		subtitle: '? for help, > for commands, @ people, # Talk, / files, = calculator, ! AI',
+		subtitle: '? for help, > for commands, @ people, about <name>, # Talk, / files, = calculator, ! AI',
 		icon: '⌨️',
 		keywords: ['aiuto', 'help', 'hilfe', 'aide', 'ayuda', 'tasti', 'shortcut', 'comandi'],
-		run: async () => ({ message: 'Type > commands, @ people, # Talk, / files, = calculator, ! AI' }),
+		run: async () => ({ message: 'Type > commands, @ people, about <name> for Orbit, # Talk, / files, = calculator, ! AI' }),
 		weight: 10,
 	}
 }
@@ -718,6 +785,9 @@ export function naturalLanguageItems(term: string, boot: BootInfo, _ctx: AppCont
 	const parsed = parseCommand(t, new Date())
 	const out: Item[] = []
 	switch (parsed.intent) {
+		case 'about':
+			out.push(orbitItem())
+			break
 		case 'meeting':
 			out.push(buildMeeting(boot, parsed))
 			break
@@ -861,7 +931,7 @@ function buildNote(title: string, body: string): Item {
 		],
 		run: async () => {
 			const note = await createNote(title, body)
-			return { message: `Note created: ${title}`, href: generateUrl('/apps/notes/') + '?note=' + note.id }
+			return { message: `Note created: ${title}`, href: generateUrl('/apps/notes/note/' + note.id) }
 		},
 	}
 }
@@ -1036,7 +1106,7 @@ function personActionItem(person: Person): Item {
 		id: `person:${person.id}`,
 		group: 'person',
 		title: person.label,
-		subtitle: person.source ?? person.subline ?? '',
+		subtitle: person.email ?? person.subline ?? '',
 		icon: '👤',
 		preview: async (): Promise<PreviewLine[]> => {
 			const status = typeof person.status === 'object' ? person.status : null
@@ -1047,25 +1117,7 @@ function personActionItem(person: Person): Item {
 			]
 			return lines
 		},
-		params: [
-			{
-				key: 'action',
-				label: 'What do you want to do?',
-				type: 'choice',
-				choices: [
-					{ label: 'Write in Talk', value: 'talk' },
-					{ label: 'Call', value: 'call' },
-					{ label: 'Send an email', value: 'mail' },
-					{ label: 'Share a file', value: 'share' },
-				],
-			},
-		],
-		build: (args) => {
-			if (args.action === 'call') return buildCall(person.label)
-			if (args.action === 'mail') return buildMail(person.email || person.label, '', '')
-			if (args.action === 'share') return shareWizard({} as BootInfo)
-			return talkMessageWizard({} as BootInfo)
-		},
+		orbit: { uid: person.id, label: person.label, email: person.email },
 	}
 }
 
@@ -1207,7 +1259,10 @@ function providerItem(provider: string, entry: { title: string; subline?: string
 	}
 	if (provider === 'contacts') {
 		const email = typeof attrs.email === 'string' ? attrs.email : undefined
-		if (email) item.preview = [{ label: 'Contact', value: entry.title, tone: 'strong' }, { label: 'Email', value: email }]
+		if (email) {
+			item.preview = [{ label: 'Contact', value: entry.title, tone: 'strong' }, { label: 'Email', value: email }]
+			item.orbit = { label: entry.title, email, phone: typeof attrs.phoneNumber === 'string' ? attrs.phoneNumber : undefined, href }
+		}
 	}
 	return item
 }
@@ -1232,8 +1287,30 @@ function absolute(url: string): string {
 	return window.location.origin + url
 }
 
-export function peopleItems(term: string): Promise<Item[]> {
-	return autocomplete(term, 8).then((people) => people.map(personActionItem))
+export function peopleItems(term: string, limit = 8): Promise<Item[]> {
+	return autocomplete(term, limit).then((people) => people.map(personActionItem))
+}
+
+/** Accounts first; an address book entry of the same person is not listed again. */
+export function mergePeople(accounts: Item[], found: Item[]): Item[] {
+	const same = (contact: Item) => accounts.some((a) => a.orbit?.email && contact.orbit?.email
+		? a.orbit.email.toLowerCase() === contact.orbit.email.toLowerCase()
+		: a.title === contact.title)
+	return [...accounts, ...found.filter((item) => !(item.group === 'person' && item.orbit && same(item)))]
+}
+
+/** People for “about Anna”: accounts and contacts with an address, otherwise an honest answer. */
+export async function aboutItems(name: string, boot: BootInfo, ctx: AppContext): Promise<Item[]> {
+	const contacts = boot.apps.contacts ? searchProvider('contacts', name, 6) : Promise.resolve([])
+	const [accounts, entries] = await Promise.all([peopleItems(name), contacts])
+	const people = mergePeople(accounts, entries.map((entry) => providerItem('contacts', entry, boot, ctx)).filter((item) => item.orbit))
+	return people.length ? people : [{
+		id: 'orbit:none',
+		group: 'person',
+		title: t('kommando', 'No person found for “{name}”', { name }, undefined, PLAIN),
+		subtitle: t('kommando', 'Accounts you can share with and contacts with an email address'),
+		icon: '👤',
+	}]
 }
 
 export async function talkRoomItems(term: string): Promise<Item[]> {
@@ -1293,7 +1370,7 @@ export async function noteSearchItems(term: string): Promise<Item[]> {
 		title: note.title,
 		subtitle: note.category || 'Note',
 		icon: '📝',
-		href: generateUrl('/apps/notes/') + '?note=' + note.id,
+		href: generateUrl('/apps/notes/note/' + note.id),
 		preview: [
 			{ label: 'Title', value: note.title, tone: 'strong' },
 			{ label: 'Category', value: note.category || '—' },
@@ -1538,6 +1615,11 @@ export async function resolvePeople(names: string[]): Promise<Array<{ email: str
 	const out: Array<{ email: string; name: string }> = []
 	const seen = new Set<string>()
 	for (const name of names) {
+		if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(name)) {
+			if (!seen.has(name)) out.push({ email: name, name })
+			seen.add(name)
+			continue
+		}
 		const people = await autocomplete(name, 5)
 		const match = people.find((p) => p.email) ?? null
 		if (match?.email && !seen.has(match.email)) {

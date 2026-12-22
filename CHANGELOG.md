@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.0 – 2026-12-22
+
+### Added
+- **Orbit: everything between you and one person.** Pick a person or type `about Anna` (`über Anna`, `su Anna`, `à propos de Anna`, `sobre Anna`). The card opens at once and every source fills in on its own: status and local time, contact details, your next and last meeting together, files shared in either direction or sent in Talk, the conversation with its unread count, open Deck cards you are both on, and your open tasks that name the person. They circle on three rings: today, this week, earlier.
+- Arrow keys travel between the things, Tab steps through all of them, Enter opens, typing filters. Message, call, mail, share and schedule start from the same card. A missing app leaves no gap.
+- **Prepare for the meeting** (Ctrl/⌘+Enter): gathers the files since your last meeting and the open points into a note, with preview and confirmation.
+- Plain list view, used automatically on small screens. Reduced motion is respected. German and Italian translations.
+- Orbit reads with your own permissions only and stores nothing. Its script and styles load the first time you open it.
+- People now also appear in the normal search, without the `@` prefix.
+
+### Fixed
+- Upcoming meetings were always missing from the palette: the calendar search result was read in a format Nextcloud does not return.
+- Error messages were hidden behind the open palette.
+- Escape did nothing while the focus was on a form field or a confirmation button.
+- “in Blue room” is now understood as the place of a meeting.
+- The macro list was hard to read in the light theme.
+- The link to a new note opened the Notes start page instead of the note.
+- Dates failed in accounts with a regional language such as `de_DE`.
+
 ## 0.5.0 - 2026-12-20
 
 ### Added

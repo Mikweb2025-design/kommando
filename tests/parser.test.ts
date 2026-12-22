@@ -107,6 +107,9 @@ describe('parseLocation', () => {
 		['réunion salle Victor Hugo', 'Victor Hugo'],
 		['riunione in sala Blu con Anna', 'Blu'],
 		['nessuna location', undefined],
+		['meeting with Anna tomorrow at 10 for 1 hour in Blue room', 'Blue room'],
+		['meeting in the Fjord room with Anna', 'Fjord room'],
+		['meeting in meeting room 42', '42'],
 		['workshop in aula Magna', 'Magna'],
 		['standup in stanza 12', '12'],
 	]
