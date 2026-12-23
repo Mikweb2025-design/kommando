@@ -139,6 +139,29 @@ export interface UnpackView {
 	destroy: () => void
 }
 
+export interface TidyHost {
+	mount: HTMLElement
+	/** Folder to open at once, "" to let the person choose. */
+	folder: string
+	uid: string
+	locale: string
+	t: (text: string, vars?: Record<string, string | number>) => string
+	icon: (name: string) => string
+	url: (path: string) => string
+	/** WebDAV inside the person's own files; throws "HTTP <status>". */
+	dav: (method: string, path: string, body?: string, headers?: Record<string, string>) => Promise<Response>
+	davUrl: (path: string) => string
+	leave: () => void
+	close: () => void
+}
+
+export interface TidyView {
+	focus: () => void
+	/** Escape pressed while the focus was outside the card. */
+	escape: () => void
+	destroy: () => void
+}
+
 /** One step of a personal macro: an existing palette command id plus optional arguments. */
 export interface MacroStep {
 	command: string

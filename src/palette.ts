@@ -4,7 +4,21 @@
 import { groupSvg, iconSvg } from './icons'
 import { getLanguage, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { appApi, autocomplete, copyToClipboard, createNote, createTextFile, deleteFile, deleteNote, getJson, ocs, writeTargets } from './api'
+import {
+	appApi,
+	autocomplete,
+	copyToClipboard,
+	createNote,
+	createTextFile,
+	deleteFile,
+	deleteNote,
+	getJson,
+	ocs,
+	writeTargets,
+	dav,
+	davUrl,
+	getUid,
+} from './api'
 import {
 	GROUP_TITLES,
 	aboutItems,
@@ -49,7 +63,7 @@ import {
 import { escapeHtml, forget, frecency, remember } from './ranking'
 import { parseAbout } from './parser'
 import { restoreTimers } from './timers'
-import type { ActionResult, AppContext, BootInfo, Item, Macro, MacroStep, OrbitPerson, OrbitView, ParamSpec, PreviewLine, UnpackView } from './types'
+import type { ActionResult, AppContext, BootInfo, Item, Macro, MacroStep, OrbitPerson, OrbitView, ParamSpec, PreviewLine, TidyView, UnpackView } from './types'
 
 type RegisterableCommand = import('./global').KommandoCommand
 
@@ -78,6 +92,7 @@ interface State {
 	/** Open Orbit view and the query to return to. */
 	orbit: { view: OrbitView; back: string } | null
 	unpack: UnpackView | null
+	tidy: TidyView | null
 }
 
 const MAX_ITEMS = 40
@@ -94,6 +109,7 @@ const state: State = {
 	editor: null,
 	orbit: null,
 	unpack: null,
+	tidy: null,
 }
 
 let boot: BootInfo | null = null
@@ -144,6 +160,7 @@ function build(): void {
 			</div>
 			<div class="kommando__orbit" id="kommando-orbit"></div>
 			<div class="kommando__unpack" id="kommando-unpack"></div>
+			<div class="kommando__tidy" id="kommando-tidy"></div>
 			<div class="kommando__body">
 				<div class="kommando__list" id="kommando-listbox" role="listbox" aria-label="${escapeHtml(t('kommando', 'Results'))}"></div>
 				<aside class="kommando__preview" id="kommando-preview"></aside>
@@ -209,6 +226,7 @@ async function open(): Promise<void> {
 	state.editor = null
 	endOrbit()
 	endUnpack()
+	endTidy()
 	state.selected = 0
 	state.items = []
 	if (input) input.value = ''
@@ -257,6 +275,7 @@ function close(): void {
 		if (root) root.hidden = true
 		endOrbit()
 		endUnpack()
+		endTidy()
 	}, 160)
 	document.body.classList.remove('kommando-open')
 	lastFocused?.focus?.()
@@ -272,7 +291,7 @@ async function addEventsLater(): Promise<void> {
 	eventsAdded = true
 	try {
 		const items = await eventItems(boot)
-		if (!state.open || state.query !== '' || state.form || state.orbit || state.unpack) return
+		if (!state.open || state.query !== '' || state.form || state.orbit || state.unpack || state.tidy) return
 		state.items = [...state.items, ...items.slice(0, 6)]
 		state.filtered = state.items
 		render(false)
@@ -298,7 +317,7 @@ async function addPhpLater(): Promise<void> {
 				group: 'app',
 			})),
 		)
-		if (state.open && !state.form && !state.orbit && !state.unpack && state.query === '') {
+		if (state.open && !state.form && !state.orbit && !state.unpack && !state.tidy && state.query === '') {
 			state.items = [...catalogItems(boot as BootInfo), ...appItems(boot as BootInfo), ...items]
 			state.filtered = state.items
 			render(false)
@@ -407,7 +426,7 @@ async function runSearch(query: string): Promise<void> {
 	} catch {
 		items = []
 	}
-	if (state.orbit || state.unpack || (state.query !== query && state.query.trim() !== q)) return
+	if (state.orbit || state.unpack || state.tidy || (state.query !== query && state.query.trim() !== q)) return
 	state.items = items.slice(0, MAX_ITEMS)
 	state.filtered = state.items
 	state.loading = false
@@ -475,7 +494,7 @@ function prefixFor(query: string): string {
 /* ------------------------------------------------------------------ */
 
 function render(scroll = true): void {
-	if (state.unpack) return
+	if (state.unpack || state.tidy) return
 	// A command started from Orbit uses the normal form and confirmation; afterwards Orbit is back.
 	const orbit = state.orbit !== null && !state.editor && !state.form && !state.confirm
 	if (root && orbit !== root.classList.contains('is-orbit')) {
@@ -692,6 +711,13 @@ function onGlobalKeydown(event: KeyboardEvent): void {
 		}
 		return
 	}
+	if (state.tidy) {
+		if (event.key === 'Escape') {
+			event.preventDefault()
+			state.tidy.escape()
+		}
+		return
+	}
 	if (state.form) {
 		if (event.key === 'Enter' || event.key === 'Escape') {
 			event.preventDefault()
@@ -813,6 +839,10 @@ async function activate(): Promise<void> {
 		await openUnpack(item.args?.text ?? unpackDraft)
 		return
 	}
+	if (item.id === 'action:tidy' || item.id.startsWith('action:tidy:')) {
+		await openTidy(item.args?.folder ?? '')
+		return
+	}
 	if (item.id === 'action:orbit' && input) {
 		// Enter can be faster than the people search: keep the name, open the one match directly.
 		const name = parseAbout(state.query) ?? ''
@@ -932,7 +962,7 @@ function loadOrbit(): Promise<void> {
 }
 
 /** One of the on-demand bundles: its script and its style sheet. */
-function loadExtra(name: 'orbit' | 'unpack'): Promise<void> {
+function loadExtra(name: 'orbit' | 'unpack' | 'tidy'): Promise<void> {
 	return new Promise<void>((resolve, reject) => {
 		const self = (document.getElementById('kommando-palette-script') as HTMLScriptElement | null)?.src ?? ''
 		const base = self ? self.replace(/kommando-palette\.js.*$/, '') : generateUrl('/apps/kommando/js/')
@@ -1079,6 +1109,62 @@ function endUnpack(): void {
 
 function leaveUnpack(): void {
 	endUnpack()
+	state.query = ''
+	if (input) input.value = ''
+	onQueryChanged()
+	input?.focus()
+}
+
+/* ------------------------------------------------------------------ */
+/* Tidy                                                                */
+/* ------------------------------------------------------------------ */
+
+let tidyBundle: Promise<void> | null = null
+
+async function openTidy(folder: string): Promise<void> {
+	const mount = root?.querySelector<HTMLElement>('#kommando-tidy')
+	if (!mount || !input || state.tidy) return
+	const back = state.query
+	try {
+		tidyBundle ??= loadExtra('tidy').catch((error) => {
+			tidyBundle = null
+			throw error
+		})
+		await tidyBundle
+	} catch {
+		toast(t('kommando', 'Tidy up could not be loaded'), true)
+		return
+	}
+	const create = window.__kommandoTidy
+	if (!create || !state.open || state.tidy || state.query !== back) return
+	if (searchTimer !== null) window.clearTimeout(searchTimer)
+	const plain = { escape: false, sanitize: false } as { escape?: boolean }
+	root?.classList.add('is-tidy')
+	state.tidy = create({
+		mount,
+		folder,
+		uid: getUid(),
+		locale: getLanguage().replace(/_/g, '-'),
+		t: (key, vars = {}) => t('kommando', key, vars, undefined, plain),
+		icon: (name) => groupSvg(name) ?? '',
+		url: (path) => generateUrl(path),
+		dav,
+		davUrl,
+		leave: leaveTidy,
+		close,
+	})
+	state.tidy.focus()
+}
+
+function endTidy(): void {
+	if (!state.tidy) return
+	state.tidy.destroy()
+	state.tidy = null
+	root?.classList.remove('is-tidy')
+}
+
+function leaveTidy(): void {
+	endTidy()
 	state.query = ''
 	if (input) input.value = ''
 	onQueryChanged()

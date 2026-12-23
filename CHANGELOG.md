@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 – 2026-12-23
+
+### Added
+- **Tidy up a folder.** Type `tidy Downloads` (`aufräumen`, `riordina`, `ranger`, `ordenar`), or pick “Tidy up” in the palette; in Files the open folder is offered directly. Every file appears as a small sheet, scattered, and walks to where it would go: identical copies, older versions, screenshots, photos by month (or year), numbered series, installers and archives, files untouched for over a year. Each decision names its reason and links to the file.
+- Copies are only called identical after their content was compared in your browser (SHA-256, files up to 25 MB, 150 MB in total; what was not compared is said).
+- Nothing moves before you press the button. Untick a group or rename its folder first. Nothing is deleted or overwritten: a taken name gets a number. “Undo all” puts every file back and removes the folders made for it, and is still offered the next time you open Tidy up.
+- Only the files directly in the folder are looked at (the first 1500), subfolders stay. Files you may not move stay.
+- German and Italian translations. New `js/kommando-tidy.js`, loaded on first use. Only WebDAV with your own permissions; no new server route, no database migration.
+
 ## 0.7.0 – 2026-12-23
 
 ### Added

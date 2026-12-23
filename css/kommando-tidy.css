@@ -1,0 +1,610 @@
+/**
+ * Tidy: the files of one folder as small sheets that walk into their places. Loaded together with
+ * js/kommando-tidy.js on first use. Uses the variables of kommando.css.
+ */
+
+#kommando-root.is-tidy .kommando__dialog {
+	width: min(1100px, calc(100vw - 40px));
+	height: min(780px, calc(100vh - 56px));
+	max-height: none;
+	margin-top: 28px;
+}
+
+#kommando-root.is-tidy .kommando__body,
+#kommando-root.is-tidy .kommando__search,
+#kommando-root.is-tidy .kommando__dialog > .kommando__footer,
+#kommando-root:not(.is-tidy) .kommando__tidy {
+	display: none;
+}
+
+#kommando-root .kommando__tidy {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+}
+
+#kommando-root .ktidy {
+	--kt-stay: #5b6383;
+	--kt-line: rgba(255, 255, 255, 0.11);
+	--kt-soft: rgba(255, 255, 255, 0.055);
+	--kt-text: #eef0f8;
+	--kt-muted: #a9adc4;
+	--kt-focus: #7c9cff;
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	color: var(--kt-text);
+	font-size: 14px;
+}
+
+#kommando-root .ktidy [data-kind='duplicates'] { --kc: #ff7ab6; }
+#kommando-root .ktidy [data-kind='versions'] { --kc: #ffb454; }
+#kommando-root .ktidy [data-kind='screenshots'] { --kc: #5ee1e6; }
+#kommando-root .ktidy [data-kind='photos'] { --kc: #3ddc97; }
+#kommando-root .ktidy [data-kind='series'] { --kc: #7c9cff; }
+#kommando-root .ktidy [data-kind='packages'] { --kc: #c4a1ff; }
+#kommando-root .ktidy [data-kind='archive'] { --kc: #e8d27a; }
+#kommando-root .ktidy [data-kind='stay'] { --kc: var(--kt-stay); }
+
+#kommando-root .ktidy *,
+#kommando-root .ktidy *::before,
+#kommando-root .ktidy *::after {
+	box-sizing: border-box;
+}
+
+#kommando-root .ktidy :is(button, input) {
+	font: inherit;
+	color: inherit;
+	margin: 0;
+	min-height: 0;
+}
+
+#kommando-root .ktidy :is(button, a, input, summary):focus-visible {
+	outline: 2px solid var(--kt-focus);
+	outline-offset: 2px;
+}
+
+#kommando-root .ktidy__icon,
+#kommando-root .ktidy__mark,
+#kommando-root .ktidy__foldericon {
+	display: inline-flex;
+}
+
+/* Head -------------------------------------------------------------- */
+
+#kommando-root .ktidy__head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 14px 18px;
+	border-bottom: 1px solid var(--kt-line);
+}
+
+#kommando-root .ktidy__back {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 1px solid var(--kt-line);
+	border-radius: 9px;
+	background: var(--kt-soft);
+	cursor: pointer;
+}
+
+#kommando-root .ktidy__mark {
+	color: #c4b5fd;
+}
+
+#kommando-root .ktidy__title {
+	margin: 0;
+	font-size: 17px;
+	font-weight: 700;
+	line-height: 1.2;
+	white-space: nowrap;
+	color: var(--kt-text);
+}
+
+#kommando-root .ktidy__where {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--kt-muted);
+}
+
+#kommando-root .ktidy__esc {
+	flex: none;
+}
+
+/* Shared pieces ----------------------------------------------------- */
+
+#kommando-root .ktidy__lead {
+	margin: 0;
+	font-size: 20px;
+	font-weight: 650;
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+
+#kommando-root .ktidy__note {
+	margin: 0;
+	text-align: center;
+	color: var(--kt-muted);
+}
+
+#kommando-root .ktidy__warn {
+	margin: 0;
+	color: #ffcf8a;
+	font-size: 12.5px;
+	overflow-wrap: anywhere;
+}
+
+#kommando-root .ktidy :is(.ktidy__primary, .ktidy__ghost) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 9px 20px;
+	border: 1px solid var(--kt-line);
+	border-radius: 11px;
+	background: var(--kt-soft);
+	color: var(--kt-text);
+	font-weight: 650;
+	line-height: 1.3;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+#kommando-root .ktidy .ktidy__primary {
+	border-color: transparent;
+	background: linear-gradient(120deg, #6366f1, #8b5cf6);
+	color: #fff;
+	box-shadow: 0 8px 22px -10px rgba(139, 92, 246, 0.9);
+}
+
+#kommando-root .ktidy .ktidy__primary:disabled {
+	opacity: 0.45;
+	cursor: default;
+	box-shadow: none;
+}
+
+/* Pick -------------------------------------------------------------- */
+
+#kommando-root .ktidy__pick {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 860px;
+	margin: 0 auto;
+	padding: 26px 20px;
+}
+
+#kommando-root .ktidy__folders {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+	gap: 8px;
+	margin-top: 8px;
+}
+
+#kommando-root .ktidy__folder {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	padding: 12px 14px;
+	border: 1px solid var(--kt-line);
+	border-radius: 12px;
+	background: var(--kt-soft);
+	text-align: start;
+	cursor: pointer;
+}
+
+#kommando-root .ktidy__folder:hover {
+	border-color: rgba(196, 181, 253, 0.6);
+}
+
+#kommando-root .ktidy__foldericon {
+	color: #c4b5fd;
+}
+
+#kommando-root .ktidy__foldername {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 600;
+}
+
+#kommando-root .ktidy__foldersize {
+	flex: none;
+	color: var(--kt-muted);
+	font-size: 12px;
+}
+
+#kommando-root .ktidy__last {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: center;
+	gap: 12px;
+	margin-top: 8px;
+	color: var(--kt-muted);
+}
+
+/* Reading, done ----------------------------------------------------- */
+
+#kommando-root .ktidy__reading,
+#kommando-root .ktidy__done {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: safe center;
+	gap: 14px;
+	padding: 24px;
+}
+
+#kommando-root .ktidy__bar {
+	width: min(420px, 100%);
+	height: 6px;
+	border-radius: 99px;
+	background: var(--kt-soft);
+	overflow: hidden;
+}
+
+#kommando-root .ktidy__bar i {
+	display: block;
+	width: 0;
+	height: 100%;
+	background: linear-gradient(90deg, #6366f1, #3ddc97);
+	transition: width 0.2s;
+}
+
+#kommando-root .ktidy__seal {
+	display: inline-flex;
+	color: #3ddc97;
+	animation: ktidy-seal 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+#kommando-root .ktidy__seal.is-partial {
+	color: #ffb454;
+}
+
+@keyframes ktidy-seal {
+	from { transform: scale(0.4); opacity: 0; }
+}
+
+#kommando-root .ktidy__actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 10px;
+	margin-top: 8px;
+}
+
+/* Plan -------------------------------------------------------------- */
+
+#kommando-root .ktidy__plan {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+	padding: 16px 18px;
+}
+
+#kommando-root .ktidy__hero {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 10px 20px;
+}
+
+#kommando-root .ktidy__headline {
+	flex: 1 1 320px;
+	min-width: 0;
+}
+
+#kommando-root .ktidy__total {
+	margin: 0;
+	font-size: 34px;
+	font-weight: 800;
+	letter-spacing: -0.03em;
+	line-height: 1.15;
+	font-variant-numeric: tabular-nums;
+	color: var(--kt-text);
+}
+
+#kommando-root .ktidy__sentence {
+	margin: 2px 0 0;
+	color: var(--kt-muted);
+}
+
+#kommando-root .ktidy__toggle {
+	display: inline-flex;
+	gap: 2px;
+	padding: 3px;
+	border: 1px solid var(--kt-line);
+	border-radius: 11px;
+}
+
+#kommando-root .ktidy__seg {
+	padding: 5px 14px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--kt-muted);
+	cursor: pointer;
+}
+
+#kommando-root .ktidy__seg[aria-pressed='true'] {
+	background: rgba(124, 108, 255, 0.32);
+	color: #fff;
+}
+
+#kommando-root .ktidy__field {
+	position: relative;
+	height: 290px;
+	margin: 12px 0 14px;
+	border: 1px solid var(--kt-line);
+	border-radius: 16px;
+	background: radial-gradient(80% 90% at 50% 0%, rgba(124, 108, 255, 0.14), transparent 70%), rgba(0, 0, 0, 0.25);
+	overflow: hidden;
+}
+
+#kommando-root .ktidy__field[hidden] {
+	display: none;
+}
+
+#kommando-root .ktidy__tile {
+	position: absolute;
+	left: 0;
+	top: 0;
+	border-radius: 2px;
+	background: var(--kc);
+	/* a sheet of paper with a folded corner */
+	clip-path: polygon(0 0, 68% 0, 100% 26%, 100% 100%, 0 100%);
+	transition:
+		transform 0.8s cubic-bezier(0.65, 0, 0.2, 1),
+		width 0.5s,
+		height 0.5s,
+		background-color 0.6s,
+		opacity 0.2s;
+}
+
+#kommando-root .ktidy__field.is-still .ktidy__tile {
+	transition: none;
+}
+
+#kommando-root .ktidy__field.has-focus .ktidy__tile:not(.is-lit) {
+	opacity: 0.18;
+}
+
+#kommando-root .ktidy__stack {
+	position: absolute;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding-top: 2px;
+	border-top: 2px solid var(--kc);
+	text-align: center;
+	line-height: 1.25;
+	animation: ktidy-label 0.4s 0.5s both;
+}
+
+@keyframes ktidy-label {
+	from { opacity: 0; }
+}
+
+#kommando-root .ktidy__stack b {
+	font-size: 15px;
+	font-variant-numeric: tabular-nums;
+}
+
+#kommando-root .ktidy__stack span {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	max-width: 100%;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	font-size: 11px;
+	color: var(--kt-muted);
+}
+
+/* Cards ------------------------------------------------------------- */
+
+#kommando-root .ktidy__cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+	align-items: start;
+	gap: 10px;
+}
+
+#kommando-root .ktidy__card {
+	min-width: 0;
+	padding: 12px 14px;
+	border: 1px solid var(--kt-line);
+	border-inline-start: 3px solid var(--kc);
+	border-radius: 12px;
+	background: var(--kt-soft);
+}
+
+#kommando-root .ktidy__card.is-off {
+	opacity: 0.55;
+}
+
+#kommando-root .ktidy__cardrow {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+#kommando-root .ktidy .ktidy__check {
+	flex: none;
+	width: 17px;
+	height: 17px;
+	accent-color: #8b5cf6;
+	cursor: pointer;
+}
+
+#kommando-root .ktidy__dot {
+	flex: none;
+	width: 9px;
+	height: 11px;
+	border-radius: 2px;
+	background: var(--kc);
+}
+
+#kommando-root .ktidy input.ktidy__name {
+	flex: 1 1 auto;
+	min-width: 0;
+	width: 100%;
+	height: 30px;
+	padding: 2px 8px;
+	border: 1px solid transparent;
+	border-radius: 7px;
+	background: transparent;
+	color: var(--kt-text);
+	font-weight: 700;
+}
+
+#kommando-root .ktidy input.ktidy__name:hover,
+#kommando-root .ktidy input.ktidy__name:focus {
+	border-color: var(--kt-line);
+	background: rgba(0, 0, 0, 0.25);
+}
+
+#kommando-root .ktidy__meta {
+	margin: 4px 0 0;
+	font-size: 12.5px;
+	font-variant-numeric: tabular-nums;
+}
+
+#kommando-root .ktidy__why {
+	margin: 0;
+	color: var(--kt-muted);
+	font-size: 12.5px;
+}
+
+#kommando-root .ktidy__details {
+	margin-top: 6px;
+	font-size: 12.5px;
+}
+
+#kommando-root .ktidy__details summary {
+	cursor: pointer;
+	color: #b9c4ff;
+}
+
+#kommando-root .ktidy__list {
+	max-height: 190px;
+	overflow: auto;
+	margin: 6px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+#kommando-root .ktidy__list li {
+	padding: 4px 0;
+	border-top: 1px solid var(--kt-line);
+	overflow-wrap: anywhere;
+}
+
+#kommando-root .ktidy__file {
+	display: block;
+	color: var(--kt-text);
+	text-decoration: none;
+}
+
+#kommando-root .ktidy__file:hover {
+	text-decoration: underline;
+}
+
+#kommando-root .ktidy__reason {
+	color: var(--kt-muted);
+}
+
+#kommando-root .ktidy__cards > .ktidy__warn {
+	grid-column: 1 / -1;
+}
+
+/* Foot -------------------------------------------------------------- */
+
+#kommando-root .ktidy__foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 14px;
+	padding: 12px 18px;
+	border-top: 1px solid var(--kt-line);
+}
+
+#kommando-root .ktidy__promise {
+	flex: 1 1 240px;
+	color: var(--kt-muted);
+	font-size: 12.5px;
+}
+
+#kommando-root .ktidy__foot .ktidy__primary {
+	margin-inline-start: auto;
+}
+
+/* Narrow ------------------------------------------------------------ */
+
+@media (max-width: 760px) {
+	#kommando-root.is-tidy .kommando__dialog {
+		width: 100vw;
+		height: 100vh;
+		height: 100dvh;
+		margin: 0;
+	}
+
+	#kommando-root .ktidy__head {
+		padding: 10px 12px;
+		padding-top: max(10px, env(safe-area-inset-top));
+	}
+
+	#kommando-root .ktidy__plan {
+		padding: 12px;
+	}
+
+	#kommando-root .ktidy__total {
+		font-size: 28px;
+	}
+
+	#kommando-root .ktidy__field {
+		height: 340px;
+	}
+
+	#kommando-root .ktidy__cards {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	#kommando-root .ktidy__foot {
+		padding: 10px 12px;
+		padding-bottom: max(10px, env(safe-area-inset-bottom));
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#kommando-root .ktidy__tile,
+	#kommando-root .ktidy__bar i {
+		transition: none;
+	}
+
+	#kommando-root .ktidy__stack,
+	#kommando-root .ktidy__seal {
+		animation: none;
+	}
+}

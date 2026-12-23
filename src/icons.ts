@@ -9,6 +9,7 @@ const P: Record<string, string> = {
 	note: '<path d="M5 4h11l3 3v13H5z"/><path d="M8.5 10h7M8.5 14h7M8.5 17.5h4"/>',
 	task: '<circle cx="12" cy="12" r="8.5"/><path d="m8.3 12.3 2.6 2.6 5-5.4"/>',
 	unpack: '<path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16z"/><path d="M3.5 8 12 12.5 20.5 8M12 12.5v8"/>',
+	tidy: '<rect x="3.5" y="13" width="7" height="7.5" rx="1.6"/><rect x="13.5" y="13" width="7" height="7.5" rx="1.6"/><path d="m5.5 4.5 3 1.2-1.2 3M14.6 3.8l3.4.9-.9 3.4"/>',
 	link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
 	mail: '<rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="m4 8 8 5.5L20 8"/>',
 	phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
@@ -29,7 +30,7 @@ const P: Record<string, string> = {
 }
 
 const EMOJI: Record<string, string> = {
-	'💬': 'talk', '📦': 'unpack', '🔗': 'link', '👤': 'person', '👥': 'users', '🧩': 'grid', '🗂️': 'grid', '📝': 'note', '📅': 'event', '📆': 'event',
+	'💬': 'talk', '📦': 'unpack', '🧹': 'tidy', '🔗': 'link', '👤': 'person', '👥': 'users', '🧩': 'grid', '🗂️': 'grid', '📝': 'note', '📅': 'event', '📆': 'event',
 	'🚫': 'ban', '📞': 'phone', '📜': 'note', '📄': 'file', '📁': 'folder', '📂': 'folder', '✉️': 'mail', '✅': 'task', '🧮': 'calc',
 	'🟢': 'status', '🛡️': 'shield', '🔔': 'bell', '🔒': 'lock', '⚙️': 'gear', '⌨️': 'keyboard', '🌍': 'globe', '✨': 'ai',
 	'⛓': 'macro', '▶': 'macro',

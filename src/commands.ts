@@ -50,6 +50,7 @@ import {
 	type ParsedCommand,
 	type ParsedTimeRange,
 } from './parser'
+import { parseTidy } from './tidy-core'
 import { fuzzyScore, highlight, recentIds } from './ranking'
 import { cancelTimer, formatRemaining, loadTimers, parseTimer, startTimer } from './timers'
 import type { AppContext, BootInfo, Item, OrbitAction, OrbitContext, ParamSpec, PreviewLine } from './types'
@@ -181,6 +182,7 @@ export function settingsItems(boot: BootInfo): Item[] {
 
 export function contextItems(boot: BootInfo, ctx: AppContext): Item[] {
 	const items: Item[] = []
+	if (ctx.app === 'files' && ctx.folder && ctx.folder !== '/') items.push({ ...tidyItem(ctx.folder), weight: 54 })
 	const folder = ctx.folder ?? currentFolder()
 	const file = ctx.file
 	if (file) {
@@ -263,6 +265,7 @@ export function catalogItems(boot: BootInfo): Item[] {
 		createDocumentItem(boot),
 		orbitItem(),
 		unpackItem(),
+		tidyItem(),
 		searchPeopleItem(),
 		boot.apps.spreed ? createRoomItem() : null,
 		mailComposeItem(),
@@ -733,6 +736,25 @@ export function unpackItem(text = ''): Item {
 	}
 }
 
+export function tidyItem(folder = ''): Item {
+	const name = folder.replace(/^.*\//, '')
+	return {
+		id: folder ? 'action:tidy:' + folder : 'action:tidy',
+		group: 'action',
+		title: folder ? t('kommando', 'Tidy up {folder}', { folder: name }, undefined, PLAIN) : t('kommando', 'Tidy up a folder'),
+		subtitle: t('kommando', 'Duplicates, old versions, photos, series: see it first, then move'),
+		icon: '🧹',
+		keywords: ['tidy', 'clean', 'sort', 'duplicates', 'aufräumen', 'sortieren', 'duplikate', 'riordina', 'ordina', 'doppioni', 'ranger', 'ordenar', 'downloads'],
+		args: folder ? { folder } : undefined,
+		preview: [
+			{ label: t('kommando', 'Tidy up'), value: t('kommando', 'Shows where every file of a folder would go: identical copies, older versions, screenshots, photos, series, forgotten files'), tone: 'strong' },
+			{ label: t('kommando', 'Safety'), value: t('kommando', 'Nothing is deleted. Files are only moved, and one click brings them back.') },
+		],
+		run: async () => ({ message: 'Open Kommando and type “tidy”' }),
+		weight: 54,
+	}
+}
+
 /** The commands Orbit offers, prefilled for one person and run through the usual preview and confirmation. */
 export function orbitActionItem(action: OrbitAction, context: OrbitContext, boot: BootInfo): Item {
 	const { person, token, title = '', body = '', preview = [] } = context
@@ -783,10 +805,10 @@ function helpItem(): Item {
 		id: 'action:help',
 		group: 'action',
 		title: 'Keyboard help and all commands',
-		subtitle: '? for help, > for commands, @ people, about <name>, unpack, # Talk, / files, = calculator, ! AI',
+		subtitle: '? for help, > for commands, @ people, about <name>, unpack, tidy <folder>, # Talk, / files, = calculator, ! AI',
 		icon: '⌨️',
 		keywords: ['aiuto', 'help', 'hilfe', 'aide', 'ayuda', 'tasti', 'shortcut', 'comandi'],
-		run: async () => ({ message: 'Type > commands, @ people, about <name> for Orbit, unpack for pasted text, # Talk, / files, = calculator, ! AI' }),
+		run: async () => ({ message: 'Type > commands, @ people, about <name> for Orbit, unpack for pasted text, tidy <folder>, # Talk, / files, = calculator, ! AI' }),
 		weight: 10,
 	}
 }
@@ -800,6 +822,8 @@ export function naturalLanguageItems(term: string, boot: BootInfo, _ctx: AppCont
 	if (t.length < 3) return []
 	const unpack = t.match(/^(?:unpack|auspacken|spacchetta|d[ée]baller|desempaquetar)(?:\s+([\s\S]+))?$/i)
 	if (unpack) return [unpackItem(unpack[1])]
+	const tidy = parseTidy(t)
+	if (tidy !== null) return [tidyItem(tidy)]
 	const parsed = parseCommand(t, new Date())
 	const out: Item[] = []
 	switch (parsed.intent) {

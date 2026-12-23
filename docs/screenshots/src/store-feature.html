@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 1600x900 store pictures. Open with ?p=orbit, ?p=plain-words or ?p=macros and the matching capture of the real palette in ?img=… -->
+<!-- 1600x900 store pictures. Open with ?p=orbit, ?p=plain-words, ?p=tidy or ?p=macros and the matching capture of the real palette in ?img=… -->
 <html lang="en"><head><meta charset="utf-8"><title>Kommando store feature</title>
 <style>
 *{box-sizing:border-box;margin:0}
@@ -19,6 +19,7 @@ img{position:absolute;right:48px;top:50%;width:1020px;transform:translateY(-50%)
 const T={
  orbit:['Everything between you and Anna.','Meetings, shared files, Talk, Deck cards and tasks on one card, circling by recency. All from the keyboard.','about Anna'],
  'plain-words':['Say it in plain words.','Kommando finds the time, the room and the people, checks who is free and shows a preview before anything is created.','Ctrl K'],
+ tidy:['Tidy a folder. Watch it happen.','Copies, old versions, photos and series walk into place. You see every move first and take it back with one click.','tidy Downloads'],
  macros:['One word. Your whole routine.','Macros run your own commands in a row. You see every step before it starts.','standup'],
 }
 const q=new URLSearchParams(location.search),t=T[q.get('p')]
