@@ -9,6 +9,7 @@ return [
 	'routes' => [
 		['name' => 'api#contextBoot', 'url' => '/api/context-boot', 'verb' => 'GET'],
 		['name' => 'api#events', 'url' => '/api/events', 'verb' => 'GET'],
+		['name' => 'api#unpackDays', 'url' => '/api/unpack/days', 'verb' => 'GET'],
 		['name' => 'api#createEvent', 'url' => '/api/calendar/event', 'verb' => 'POST'],
 		['name' => 'api#freeBusy', 'url' => '/api/calendar/freebusy', 'verb' => 'POST'],
 		['name' => 'api#aiParse', 'url' => '/api/ai/parse', 'verb' => 'POST'],

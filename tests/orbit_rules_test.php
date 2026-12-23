@@ -59,4 +59,8 @@ $check('first name alone', R::mentions('Call Anna', 'Anna'), false);
 $check('regex characters', R::mentions('Ask A. (Sales) Weber', 'A. (Sales) Weber'), true);
 $check('umlaut boundary', R::mentions('Für Jürg Müller!', 'Jürg Müller'), true);
 
+$check('busy entry', R::busy([]), true);
+$check('cancelled takes no time', R::busy(['STATUS' => ['CANCELLED', []]]), false);
+$check('marked free takes no time', R::busy(['TRANSP' => ['TRANSPARENT', []]]), false);
+
 echo "OK, $count checks\n";

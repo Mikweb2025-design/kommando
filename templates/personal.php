@@ -7,6 +7,9 @@ declare(strict_types=1);
 	<p class="kommando-settings__intro">
 		<?php p($l->t('Press Ctrl+K (⌘K on a Mac) anywhere in Nextcloud to search and act.')); ?>
 	</p>
+	<p class="kommando-settings__intro">
+		<?php p($l->t('Type “about” and a name for Orbit. Paste a mail or the minutes of a meeting to unpack them into events and tasks.')); ?>
+	</p>
 
 	<form id="kommando-personal-form" class="kommando-settings__form">
 		<label class="kommando-settings__row">

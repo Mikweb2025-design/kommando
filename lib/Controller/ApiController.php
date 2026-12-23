@@ -97,6 +97,26 @@ class ApiController extends Controller {
 		return new JSONResponse(['events' => $this->calendar->upcoming($days)]);
 	}
 
+	/** The caller's own events in up to 14 short time ranges, given as "from-to,from-to" (unix seconds). */
+	#[NoAdminRequired]
+	public function unpackDays(string $ranges = ''): JSONResponse {
+		if ($this->uid() === null) {
+			return new JSONResponse(['error' => 'unauthenticated'], Http::STATUS_UNAUTHORIZED);
+		}
+		$out = [];
+		foreach (array_slice(explode(',', $ranges), 0, 14) as $range) {
+			if (!preg_match('/^(\d{9,11})-(\d{9,11})$/', $range, $m) || (int)$m[2] <= (int)$m[1] || (int)$m[2] - (int)$m[1] > 2 * 86400) {
+				return new JSONResponse(['error' => 'bad range'], Http::STATUS_BAD_REQUEST);
+			}
+			try {
+				$out[] = $this->calendar->between((int)$m[1], (int)$m[2]);
+			} catch (Throwable) {
+				return new JSONResponse(['error' => 'calendar read failed'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			}
+		}
+		return new JSONResponse(['days' => $out]);
+	}
+
 	#[NoAdminRequired]
 	public function freeBusy(): JSONResponse {
 		$start = $this->calendar->parseDate((string)$this->request->getParam('start', ''));

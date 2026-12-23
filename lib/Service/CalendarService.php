@@ -58,6 +58,38 @@ class CalendarService {
 		return array_slice($out, 0, $limit);
 	}
 
+	/**
+	 * What is in the caller's calendars between two moments, for the Unpack day view.
+	 *
+	 * @return list<array{title:string,start:int,end:int,allDay:bool,day:?string,endDay:?string}>
+	 */
+	public function between(int $from, int $to, int $limit = 60): array {
+		$query = $this->manager->newQuery('principals/users/' . $this->user()->getUID());
+		$query->addType('VEVENT');
+		$query->setTimerangeStart(new DateTimeImmutable('@' . $from));
+		$query->setTimerangeEnd(new DateTimeImmutable('@' . $to));
+		$query->setLimit($limit);
+		$out = [];
+		foreach ($this->manager->searchForPrincipal($query) as $row) {
+			foreach ($row['objects'] ?? [] as $object) {
+				$event = is_array($object) && OrbitRules::busy($object) ? OrbitRules::event($object) : null;
+				if ($event === null) {
+					continue;
+				}
+				$end = $event['allDay'] ? OrbitRules::value($object, 'DTEND') : null;
+				$out[] = [
+					'title' => $event['title'],
+					'start' => $event['start'],
+					'end' => $event['end'],
+					'allDay' => $event['allDay'],
+					'day' => $event['day'],
+					'endDay' => $end instanceof \DateTimeInterface ? $end->format('Y-m-d') : null,
+				];
+			}
+		}
+		return array_slice($out, 0, $limit);
+	}
+
 	private function eventToArray(array $object, string $calendarKey, string $uri): ?array {
 		$event = OrbitRules::event($object);
 		if ($event === null) {

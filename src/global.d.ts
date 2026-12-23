@@ -41,6 +41,8 @@ declare global {
 		KommandoBoot?: { open: () => void; readonly ready: boolean }
 		__kommandoPending?: KommandoCommand[]
 		/** Set by the Orbit bundle once it is loaded. */
+		/** Set by the Unpack bundle once it is loaded. */
+		__kommandoUnpack?: (host: import('./types').UnpackHost) => import('./types').UnpackView
 		__kommandoOrbit?: (host: import('./types').OrbitHost) => import('./types').OrbitView
 	}
 }

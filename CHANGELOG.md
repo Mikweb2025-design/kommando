@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 – 2026-12-23
+
+### Added
+- **Unpack a text.** Paste a mail, a chat or the minutes of a meeting into the palette (or type `unpack`). Dates, times and the sentences that ask for something light up in the text, and a thread leads from each to its card: an event or a task, with title, day and time you can change. Links, amounts, phone numbers and IBANs (with their check digits verified) are listed to copy.
+- Each event shows that day of your calendar: what overlaps, and what is already there (then it is left unticked). Invitations are off until you switch them on, and only go to people matched without doubt.
+- Nothing is created before you press the button; “Undo all” removes it again. The text can be kept as a note (a Markdown file without the Notes app).
+- Local rules for English, German, Italian, French and Spanish: no AI, the text stays in your browser. “Tomorrow” and weekdays count from the day the text was written (read from a Date header, or set by you).
+- German and Italian translations. New `js/kommando-unpack.js`, loaded on first use, and `GET /api/unpack/days` (your own calendar, read only). No database migration.
+
 ## 0.6.0 – 2026-12-22
 
 ### Added

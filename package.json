@@ -1,15 +1,16 @@
 {
   "name": "kommando",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "Ctrl+K command palette for Nextcloud",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {
-    "build": "npm run build:boot && npm run build:palette && npm run build:orbit",
+    "build": "npm run build:boot && npm run build:palette && npm run build:orbit && npm run build:unpack",
     "build:boot": "KOMMANDO_ENTRY=boot vite build",
     "build:palette": "KOMMANDO_ENTRY=palette vite build",
     "build:orbit": "KOMMANDO_ENTRY=orbit vite build",
+    "build:unpack": "KOMMANDO_ENTRY=unpack vite build",
     "watch": "KOMMANDO_ENTRY=palette vite build --watch",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

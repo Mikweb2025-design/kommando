@@ -4,7 +4,7 @@
 import { groupSvg, iconSvg } from './icons'
 import { getLanguage, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { appApi, copyToClipboard, getJson, ocs } from './api'
+import { appApi, autocomplete, copyToClipboard, createNote, createTextFile, deleteFile, deleteNote, getJson, ocs, writeTargets } from './api'
 import {
 	GROUP_TITLES,
 	aboutItems,
@@ -49,7 +49,7 @@ import {
 import { escapeHtml, forget, frecency, remember } from './ranking'
 import { parseAbout } from './parser'
 import { restoreTimers } from './timers'
-import type { ActionResult, AppContext, BootInfo, Item, Macro, MacroStep, OrbitPerson, OrbitView, ParamSpec, PreviewLine } from './types'
+import type { ActionResult, AppContext, BootInfo, Item, Macro, MacroStep, OrbitPerson, OrbitView, ParamSpec, PreviewLine, UnpackView } from './types'
 
 type RegisterableCommand = import('./global').KommandoCommand
 
@@ -77,6 +77,7 @@ interface State {
 	editor: MacroEditorState | null
 	/** Open Orbit view and the query to return to. */
 	orbit: { view: OrbitView; back: string } | null
+	unpack: UnpackView | null
 }
 
 const MAX_ITEMS = 40
@@ -92,6 +93,7 @@ const state: State = {
 	previewToken: 0,
 	editor: null,
 	orbit: null,
+	unpack: null,
 }
 
 let boot: BootInfo | null = null
@@ -141,6 +143,7 @@ function build(): void {
 				<kbd class="kommando__esc">esc</kbd>
 			</div>
 			<div class="kommando__orbit" id="kommando-orbit"></div>
+			<div class="kommando__unpack" id="kommando-unpack"></div>
 			<div class="kommando__body">
 				<div class="kommando__list" id="kommando-listbox" role="listbox" aria-label="${escapeHtml(t('kommando', 'Results'))}"></div>
 				<aside class="kommando__preview" id="kommando-preview"></aside>
@@ -164,6 +167,14 @@ function build(): void {
 		onQueryChanged()
 	})
 	input?.addEventListener('keydown', onKeydown)
+	// A pasted block of several lines is a text to unpack, not a search term.
+	input?.addEventListener('paste', (event) => {
+		const text = event.clipboardData?.getData('text/plain') ?? ''
+		if (state.form || state.confirm || state.editor || state.orbit || input?.value.trim()) return
+		if (text.trim().length < 40 || text.split('\n').filter((line) => line.trim()).length < 2) return
+		event.preventDefault()
+		void openUnpack(text)
+	})
 	list?.addEventListener('keydown', (event) => {
 		if (state.editor && event.key === 'Escape') {
 			event.preventDefault()
@@ -197,6 +208,7 @@ async function open(): Promise<void> {
 	state.confirm = null
 	state.editor = null
 	endOrbit()
+	endUnpack()
 	state.selected = 0
 	state.items = []
 	if (input) input.value = ''
@@ -244,6 +256,7 @@ function close(): void {
 		if (state.open) return
 		if (root) root.hidden = true
 		endOrbit()
+		endUnpack()
 	}, 160)
 	document.body.classList.remove('kommando-open')
 	lastFocused?.focus?.()
@@ -259,7 +272,7 @@ async function addEventsLater(): Promise<void> {
 	eventsAdded = true
 	try {
 		const items = await eventItems(boot)
-		if (!state.open || state.query !== '' || state.form || state.orbit) return
+		if (!state.open || state.query !== '' || state.form || state.orbit || state.unpack) return
 		state.items = [...state.items, ...items.slice(0, 6)]
 		state.filtered = state.items
 		render(false)
@@ -285,7 +298,7 @@ async function addPhpLater(): Promise<void> {
 				group: 'app',
 			})),
 		)
-		if (state.open && !state.form && !state.orbit && state.query === '') {
+		if (state.open && !state.form && !state.orbit && !state.unpack && state.query === '') {
 			state.items = [...catalogItems(boot as BootInfo), ...appItems(boot as BootInfo), ...items]
 			state.filtered = state.items
 			render(false)
@@ -394,7 +407,7 @@ async function runSearch(query: string): Promise<void> {
 	} catch {
 		items = []
 	}
-	if (state.orbit || (state.query !== query && state.query.trim() !== q)) return
+	if (state.orbit || state.unpack || (state.query !== query && state.query.trim() !== q)) return
 	state.items = items.slice(0, MAX_ITEMS)
 	state.filtered = state.items
 	state.loading = false
@@ -462,6 +475,7 @@ function prefixFor(query: string): string {
 /* ------------------------------------------------------------------ */
 
 function render(scroll = true): void {
+	if (state.unpack) return
 	// A command started from Orbit uses the normal form and confirmation; afterwards Orbit is back.
 	const orbit = state.orbit !== null && !state.editor && !state.form && !state.confirm
 	if (root && orbit !== root.classList.contains('is-orbit')) {
@@ -671,6 +685,13 @@ function onGlobalKeydown(event: KeyboardEvent): void {
 	if (!state.open) return
 	const target = event.target as HTMLElement | null
 	if (target?.closest('#kommando-root')) return
+	if (state.unpack) {
+		if (event.key === 'Escape') {
+			event.preventDefault()
+			leaveUnpack()
+		}
+		return
+	}
 	if (state.form) {
 		if (event.key === 'Enter' || event.key === 'Escape') {
 			event.preventDefault()
@@ -788,6 +809,10 @@ async function activate(): Promise<void> {
 		openEditor()
 		return
 	}
+	if (item.id === 'action:unpack') {
+		await openUnpack(item.args?.text ?? unpackDraft)
+		return
+	}
 	if (item.id === 'action:orbit' && input) {
 		// Enter can be faster than the people search: keep the name, open the one match directly.
 		const name = parseAbout(state.query) ?? ''
@@ -899,15 +924,24 @@ let orbitBundle: Promise<void> | null = null
 
 /** Loads the Orbit script and its styles the first time they are needed. */
 function loadOrbit(): Promise<void> {
-	orbitBundle ??= new Promise<void>((resolve, reject) => {
+	orbitBundle ??= loadExtra('orbit').catch((error) => {
+		orbitBundle = null
+		throw error
+	})
+	return orbitBundle
+}
+
+/** One of the on-demand bundles: its script and its style sheet. */
+function loadExtra(name: 'orbit' | 'unpack'): Promise<void> {
+	return new Promise<void>((resolve, reject) => {
 		const self = (document.getElementById('kommando-palette-script') as HTMLScriptElement | null)?.src ?? ''
 		const base = self ? self.replace(/kommando-palette\.js.*$/, '') : generateUrl('/apps/kommando/js/')
 		const version = self.match(/\?.*$/)?.[0] ?? ''
 		const style = document.createElement('link')
 		style.rel = 'stylesheet'
-		style.href = base + '../css/kommando-orbit.css' + version
+		style.href = base + '../css/kommando-' + name + '.css' + version
 		const script = document.createElement('script')
-		script.src = base + 'kommando-orbit.js' + version
+		script.src = base + 'kommando-' + name + '.js' + version
 		script.async = true
 		const nonce = document.querySelector<HTMLMetaElement>('meta[name="csp-nonce"]')?.content
 		if (nonce) script.setAttribute('nonce', nonce)
@@ -916,13 +950,9 @@ function loadOrbit(): Promise<void> {
 			style.addEventListener('error', () => done())
 		})
 		script.addEventListener('load', () => void styled.then(resolve))
-		script.addEventListener('error', () => reject(new Error('orbit script failed')))
+		script.addEventListener('error', () => reject(new Error(name + ' script failed')))
 		document.head.append(style, script)
-	}).catch((error) => {
-		orbitBundle = null
-		throw error
 	})
-	return orbitBundle
 }
 
 async function openOrbit(person: OrbitPerson): Promise<void> {
@@ -980,6 +1010,79 @@ function endOrbit(): void {
 	root?.classList.remove('is-orbit')
 	input?.setAttribute('aria-controls', 'kommando-listbox')
 	if (input) input.placeholder = t('kommando', 'Search or type a command…')
+}
+
+/* ------------------------------------------------------------------ */
+/* Unpack                                                              */
+/* ------------------------------------------------------------------ */
+
+let unpackBundle: Promise<void> | null = null
+/** The last pasted text, kept only while this page is open. */
+let unpackDraft = ''
+
+async function openUnpack(text: string): Promise<void> {
+	const mount = root?.querySelector<HTMLElement>('#kommando-unpack')
+	if (!mount || !input || !boot || state.unpack) return
+	const back = state.query
+	try {
+		unpackBundle ??= loadExtra('unpack').catch((error) => {
+			unpackBundle = null
+			throw error
+		})
+		await unpackBundle
+	} catch {
+		toast(t('kommando', 'Unpack could not be loaded'), true)
+		return
+	}
+	const create = window.__kommandoUnpack
+	if (!create || !state.open || state.unpack || state.query !== back) return
+	if (searchTimer !== null) window.clearTimeout(searchTimer)
+	const plain = { escape: false, sanitize: false } as { escape?: boolean }
+	root?.classList.add('is-unpack')
+	state.unpack = create({
+		mount,
+		text,
+		boot,
+		locale: getLanguage().replace(/_/g, '-'),
+		t: (key, vars = {}) => t('kommando', key, vars, undefined, plain),
+		icon: (name) => groupSvg(name) ?? '',
+		url: (path) => generateUrl(path),
+		targets: writeTargets,
+		saveNote: async (title, content) => {
+			if (boot?.apps.notes) {
+				const note = await createNote(title, content)
+				return { href: generateUrl('/apps/notes/note/' + note.id), undo: () => deleteNote(note.id) }
+			}
+			// The time of day keeps an older file with the same title untouched.
+			const name = title.replace(/[\\/:*?"<>|#%]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Note'
+			const path = `/${name} ${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.md`
+			await createTextFile(path, content)
+			return { href: generateUrl('/apps/files/'), undo: () => deleteFile(path) }
+		},
+		api: (path, params) => appApi(path, params),
+		people: (term) => autocomplete(term, 5),
+		keep: (value) => {
+			unpackDraft = value
+		},
+		leave: leaveUnpack,
+		close,
+	})
+	state.unpack.focus()
+}
+
+function endUnpack(): void {
+	if (!state.unpack) return
+	state.unpack.destroy()
+	state.unpack = null
+	root?.classList.remove('is-unpack')
+}
+
+function leaveUnpack(): void {
+	endUnpack()
+	state.query = ''
+	if (input) input.value = ''
+	onQueryChanged()
+	input?.focus()
 }
 
 /* ------------------------------------------------------------------ */

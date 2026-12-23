@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import { resolve } from 'node:path'
 
-const entries = { boot: 'KommandoBoot', palette: 'KommandoPalette', orbit: 'KommandoOrbit' }
+const entries = { boot: 'KommandoBoot', palette: 'KommandoPalette', orbit: 'KommandoOrbit', unpack: 'KommandoUnpack' }
 const entry = (process.env.KOMMANDO_ENTRY ?? 'palette') as keyof typeof entries
 
 export default defineConfig({

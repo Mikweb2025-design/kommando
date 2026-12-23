@@ -113,6 +113,32 @@ export interface OrbitView {
 	destroy: () => void
 }
 
+/** What the palette lends to the Unpack bundle. */
+export interface UnpackHost {
+	mount: HTMLElement
+	text: string
+	boot: BootInfo
+	locale: string
+	t: (text: string, vars?: Record<string, string | number>) => string
+	icon: (name: string) => string
+	url: (path: string) => string
+	api: <T>(path: string, params?: Record<string, unknown>) => Promise<T>
+	people: (term: string) => Promise<Array<{ id: string; label: string; email?: string }>>
+	/** The calendar and task list new entries go to. */
+	targets: (needTasks: boolean) => Promise<{ events: { url: string; uri: string } | null; tasks: { url: string; uri: string } | null }>
+	/** Keeps the original: a note, or a Markdown file without the Notes app. */
+	saveNote: (title: string, content: string) => Promise<{ href: string; undo: () => Promise<void> }>
+	/** Keeps the pasted text while the page lives, so leaving does not lose it. */
+	keep: (text: string) => void
+	leave: () => void
+	close: () => void
+}
+
+export interface UnpackView {
+	focus: () => void
+	destroy: () => void
+}
+
 /** One step of a personal macro: an existing palette command id plus optional arguments. */
 export interface MacroStep {
 	command: string

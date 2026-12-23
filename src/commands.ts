@@ -262,6 +262,7 @@ export function catalogItems(boot: BootInfo): Item[] {
 		createFolderItem(boot),
 		createDocumentItem(boot),
 		orbitItem(),
+		unpackItem(),
 		searchPeopleItem(),
 		boot.apps.spreed ? createRoomItem() : null,
 		mailComposeItem(),
@@ -717,6 +718,21 @@ export function orbitItem(): Item {
 	}
 }
 
+export function unpackItem(text = ''): Item {
+	return {
+		id: 'action:unpack',
+		group: 'action',
+		title: t('kommando', 'Unpack a text'),
+		subtitle: t('kommando', 'Paste a mail, chat or minutes: get meetings and tasks'),
+		icon: '📦',
+		keywords: ['unpack', 'paste', 'auspacken', 'einfügen', 'spacchetta', 'incolla', 'déballer', 'desempaquetar', 'text', 'mail', 'protokoll', 'verbale'],
+		args: text ? { text } : undefined,
+		preview: [{ label: t('kommando', 'Unpack'), value: t('kommando', 'Finds dates, requests, links and numbers in the text, shows where each comes from, and creates what you tick'), tone: 'strong' }],
+		run: async () => ({ message: 'Open Kommando and type “unpack”' }),
+		weight: 55,
+	}
+}
+
 /** The commands Orbit offers, prefilled for one person and run through the usual preview and confirmation. */
 export function orbitActionItem(action: OrbitAction, context: OrbitContext, boot: BootInfo): Item {
 	const { person, token, title = '', body = '', preview = [] } = context
@@ -767,10 +783,10 @@ function helpItem(): Item {
 		id: 'action:help',
 		group: 'action',
 		title: 'Keyboard help and all commands',
-		subtitle: '? for help, > for commands, @ people, about <name>, # Talk, / files, = calculator, ! AI',
+		subtitle: '? for help, > for commands, @ people, about <name>, unpack, # Talk, / files, = calculator, ! AI',
 		icon: '⌨️',
 		keywords: ['aiuto', 'help', 'hilfe', 'aide', 'ayuda', 'tasti', 'shortcut', 'comandi'],
-		run: async () => ({ message: 'Type > commands, @ people, about <name> for Orbit, # Talk, / files, = calculator, ! AI' }),
+		run: async () => ({ message: 'Type > commands, @ people, about <name> for Orbit, unpack for pasted text, # Talk, / files, = calculator, ! AI' }),
 		weight: 10,
 	}
 }
@@ -782,6 +798,8 @@ function helpItem(): Item {
 export function naturalLanguageItems(term: string, boot: BootInfo, _ctx: AppContext): Item[] {
 	const t = term.trim()
 	if (t.length < 3) return []
+	const unpack = t.match(/^(?:unpack|auspacken|spacchetta|d[ée]baller|desempaquetar)(?:\s+([\s\S]+))?$/i)
+	if (unpack) return [unpackItem(unpack[1])]
 	const parsed = parseCommand(t, new Date())
 	const out: Item[] = []
 	switch (parsed.intent) {

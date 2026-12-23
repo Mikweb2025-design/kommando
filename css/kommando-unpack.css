@@ -1,0 +1,751 @@
+/**
+ * Unpack: the text, the cards and the threads between them. Loaded together with
+ * js/kommando-unpack.js on first use. Uses the variables of kommando.css.
+ */
+
+#kommando-root.is-unpack .kommando__dialog {
+	width: min(1160px, calc(100vw - 40px));
+	height: min(780px, calc(100vh - 56px));
+	max-height: none;
+	margin-top: 28px;
+}
+
+#kommando-root.is-unpack .kommando__body,
+#kommando-root.is-unpack .kommando__search,
+#kommando-root.is-unpack .kommando__dialog > .kommando__footer,
+#kommando-root:not(.is-unpack) .kommando__unpack {
+	display: none;
+}
+
+#kommando-root .kommando__unpack {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+}
+
+#kommando-root .kunpack {
+	--ku-event: #7c9cff;
+	--ku-task: #3ddc97;
+	--ku-warn: #ffb454;
+	--ku-line: rgba(255, 255, 255, 0.11);
+	--ku-soft: rgba(255, 255, 255, 0.055);
+	--ku-text: #eef0f8;
+	--ku-muted: #a9adc4;
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	color: var(--ku-text);
+	font-size: 14px;
+}
+
+#kommando-root .kunpack *,
+#kommando-root .kunpack *::before {
+	box-sizing: border-box;
+}
+
+#kommando-root .kunpack button,
+#kommando-root .kunpack input,
+#kommando-root .kunpack textarea {
+	font: inherit;
+	color: inherit;
+	margin: 0;
+	min-height: 0;
+}
+
+#kommando-root .kunpack :is(button, a, input, textarea, .kunpack__source):focus-visible {
+	outline: 2px solid var(--ku-event);
+	outline-offset: 2px;
+}
+
+#kommando-root .kunpack__icon,
+#kommando-root .kunpack__mark {
+	display: inline-flex;
+}
+
+/* Head -------------------------------------------------------------- */
+
+#kommando-root .kunpack__head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 14px 18px;
+	border-bottom: 1px solid var(--ku-line);
+}
+
+#kommando-root .kunpack__back {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 1px solid var(--ku-line);
+	border-radius: 9px;
+	background: var(--ku-soft);
+	cursor: pointer;
+}
+
+#kommando-root .kunpack__mark {
+	color: #c4b5fd;
+}
+
+#kommando-root .kunpack__title {
+	margin: 0;
+	font-size: 17px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: var(--ku-text);
+}
+
+#kommando-root .kunpack__chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-inline-start: auto;
+	justify-content: flex-end;
+}
+
+#kommando-root .kunpack__chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 3px 10px;
+	border: 1px solid var(--ku-line);
+	border-radius: 999px;
+	font-size: 12.5px;
+	color: var(--ku-muted);
+	white-space: nowrap;
+}
+
+#kommando-root .kunpack__chip b {
+	color: var(--ku-text);
+	font-variant-numeric: tabular-nums;
+}
+
+#kommando-root .kunpack__chip[data-kind='event'] b { color: var(--ku-event); }
+#kommando-root .kunpack__chip[data-kind='task'] b { color: var(--ku-task); }
+
+#kommando-root .kunpack__esc {
+	flex: none;
+}
+
+/* Paste ------------------------------------------------------------- */
+
+#kommando-root .kunpack__paste {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	width: 100%;
+	max-width: 760px;
+	margin: 0 auto;
+	padding: 28px 20px 22px;
+}
+
+#kommando-root .kunpack__lead {
+	margin: 0;
+	font-size: 20px;
+	font-weight: 650;
+	text-align: center;
+}
+
+#kommando-root .kunpack__area {
+	flex: 1 1 auto;
+	min-height: 160px;
+	width: 100%;
+	resize: none;
+	padding: 18px;
+	border: 1.5px dashed rgba(196, 181, 253, 0.45);
+	border-radius: 16px;
+	background: var(--ku-soft);
+	line-height: 1.6;
+}
+
+#kommando-root .kunpack__area::placeholder {
+	color: var(--ku-muted);
+	opacity: 0.75;
+}
+
+#kommando-root .kunpack__pasterow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+}
+
+#kommando-root .kunpack__privacy {
+	flex: 1 1 220px;
+	color: var(--ku-muted);
+	font-size: 12.5px;
+}
+
+#kommando-root .kunpack__primary {
+	padding: 9px 20px;
+	border: 0;
+	border-radius: 11px;
+	background: linear-gradient(120deg, #6366f1, #8b5cf6);
+	color: #fff;
+	font-weight: 650;
+	cursor: pointer;
+	box-shadow: 0 8px 22px -10px rgba(139, 92, 246, 0.9);
+}
+
+#kommando-root .kunpack__primary:disabled {
+	opacity: 0.45;
+	cursor: default;
+	box-shadow: none;
+}
+
+#kommando-root .kunpack__secondary {
+	padding: 8px 16px;
+	border: 1px solid var(--ku-line);
+	border-radius: 11px;
+	background: var(--ku-soft);
+	cursor: pointer;
+}
+
+#kommando-root .kunpack__link {
+	padding: 4px 6px;
+	border: 0;
+	background: none;
+	color: #c4b5fd;
+	font-size: 12.5px;
+	cursor: pointer;
+}
+
+/* Result ------------------------------------------------------------ */
+
+#kommando-root .kunpack__main {
+	position: relative;
+	flex: 1 1 auto;
+	min-height: 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr);
+	column-gap: 56px;
+	padding: 0 18px;
+}
+
+#kommando-root .kunpack__left {
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	padding: 12px 0 14px;
+	gap: 8px;
+}
+
+#kommando-root .kunpack__lefthead {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+#kommando-root .kunpack__written {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--ku-muted);
+	font-size: 12.5px;
+}
+
+#kommando-root .kunpack__source {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+	padding: 16px 18px;
+	border: 1px solid var(--ku-line);
+	border-radius: 14px;
+	background: rgba(0, 0, 0, 0.22);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	line-height: 1.85;
+	color: var(--ku-muted);
+}
+
+#kommando-root .kunpack__source :is(.kunpack__sentence, .kunpack__mark-when) {
+	--k: var(--ku-event);
+	color: var(--ku-text);
+	cursor: pointer;
+	border-bottom: 2px solid color-mix(in srgb, var(--k) 55%, transparent);
+}
+
+#kommando-root .kunpack__source [data-kind='task'] { --k: var(--ku-task); }
+
+#kommando-root .kunpack__source .kunpack__sentence {
+	background: color-mix(in srgb, var(--k) 10%, transparent);
+}
+
+#kommando-root .kunpack__source .kunpack__mark-when {
+	background: color-mix(in srgb, var(--k) 32%, transparent);
+	font-weight: 650;
+}
+
+#kommando-root .kunpack__source .is-active {
+	background: color-mix(in srgb, var(--k) 36%, transparent);
+	border-bottom-color: var(--k);
+}
+
+#kommando-root .kunpack__source .is-off:not(.is-active) {
+	background: transparent;
+	border-bottom-style: dotted;
+}
+
+#kommando-root .kunpack__source .kunpack__extra {
+	color: #e9d5ff;
+	text-decoration: underline dotted;
+	text-underline-offset: 3px;
+}
+
+#kommando-root .kunpack__cards {
+	min-height: 0;
+	overflow: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 12px 4px 14px 0;
+}
+
+#kommando-root .kunpack__card {
+	--k: var(--ku-event);
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px 14px;
+	border: 1px solid var(--ku-line);
+	border-inline-start: 3px solid var(--k);
+	border-radius: 13px;
+	background: var(--ku-soft);
+}
+
+#kommando-root .kunpack__card[data-kind='task'] { --k: var(--ku-task); }
+
+#kommando-root .kunpack__card.is-active {
+	background: color-mix(in srgb, var(--k) 11%, transparent);
+	border-color: color-mix(in srgb, var(--k) 55%, transparent);
+	border-inline-start-color: var(--k);
+}
+
+#kommando-root .kunpack__card.is-off > :not(.kunpack__cardtop) {
+	opacity: 0.6;
+}
+
+#kommando-root .kunpack__cardtop {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+#kommando-root .kunpack input.kunpack__check {
+	width: 17px;
+	height: 17px;
+	padding: 0;
+	flex: none;
+	accent-color: #8b5cf6;
+	cursor: pointer;
+}
+
+#kommando-root .kunpack__kinds {
+	display: inline-flex;
+	padding: 2px;
+	border: 1px solid var(--ku-line);
+	border-radius: 9px;
+}
+
+#kommando-root .kunpack__kind {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 2px 9px;
+	border: 0;
+	border-radius: 7px;
+	background: none;
+	color: var(--ku-muted);
+	font-size: 12.5px;
+	cursor: pointer;
+}
+
+#kommando-root .kunpack__kind svg {
+	width: 13px;
+	height: 13px;
+}
+
+#kommando-root .kunpack__kind[aria-pressed='true'] {
+	background: color-mix(in srgb, var(--k) 26%, transparent);
+	color: var(--ku-text);
+}
+
+#kommando-root .kunpack__why,
+#kommando-root .kunpack__why-past {
+	margin-inline-start: auto;
+	color: var(--ku-muted);
+	font-size: 12px;
+}
+
+#kommando-root .kunpack__why-past {
+	color: var(--ku-warn);
+}
+
+#kommando-root .kunpack input.kunpack__input {
+	height: 32px;
+	padding: 4px 9px;
+	border: 1px solid var(--ku-line);
+	border-radius: 8px;
+	background: rgba(0, 0, 0, 0.25);
+	color: var(--ku-text);
+	color-scheme: dark;
+}
+
+#kommando-root .kunpack input.kunpack__name {
+	width: 100%;
+	font-weight: 650;
+}
+
+#kommando-root .kunpack__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+#kommando-root .kunpack input.kunpack__minutes {
+	width: 72px;
+}
+
+#kommando-root .kunpack__length {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+
+#kommando-root .kunpack__unit {
+	color: var(--ku-muted);
+	font-size: 12px;
+}
+
+#kommando-root .kunpack__day:empty,
+#kommando-root .kunpack__guests:empty,
+#kommando-root .kunpack__state:empty {
+	display: none;
+}
+
+#kommando-root .kunpack__bar {
+	position: relative;
+	height: 30px;
+	margin-bottom: 15px;
+	border-radius: 7px;
+	background: rgba(0, 0, 0, 0.3);
+}
+
+#kommando-root .kunpack__tick {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	border-inline-start: 1px solid var(--ku-line);
+}
+
+#kommando-root .kunpack__tick::after {
+	content: attr(data-hour) ':00';
+	position: absolute;
+	top: 31px;
+	left: 0;
+	transform: translateX(-50%);
+	font: normal 10px/1.2 var(--font-face, sans-serif);
+	color: var(--ku-muted);
+}
+
+#kommando-root .kunpack__tick:first-child::after {
+	transform: none;
+}
+
+#kommando-root .kunpack :is(.kunpack__busy, .kunpack__busy-clash, .kunpack__proposed) {
+	position: absolute;
+	top: 5px;
+	height: 20px;
+	border-radius: 4px;
+}
+
+#kommando-root .kunpack__busy {
+	background: rgba(255, 255, 255, 0.25);
+}
+
+#kommando-root .kunpack__busy-clash {
+	background: var(--ku-warn);
+}
+
+#kommando-root .kunpack__proposed {
+	top: 2px;
+	height: 26px;
+	border: 2px solid var(--ku-event);
+	background: color-mix(in srgb, var(--ku-event) 38%, transparent);
+}
+
+#kommando-root .kunpack__free,
+#kommando-root .kunpack__clash,
+#kommando-root .kunpack__hint,
+#kommando-root .kunpack__warn {
+	margin: 0;
+	font-size: 12.5px;
+	color: var(--ku-muted);
+}
+
+#kommando-root .kunpack__clash,
+#kommando-root .kunpack__warn {
+	color: var(--ku-warn);
+}
+
+#kommando-root .kunpack__dayname {
+	color: var(--ku-text);
+	margin-inline-end: 8px;
+}
+
+#kommando-root .kunpack__allday {
+	display: block;
+	color: var(--ku-muted);
+}
+
+#kommando-root .kunpack__invite,
+#kommando-root .kunpack__keep {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 12.5px;
+	cursor: pointer;
+}
+
+#kommando-root .kunpack__state {
+	display: flex;
+	gap: 12px;
+	font-size: 12.5px;
+}
+
+#kommando-root .kunpack__done { color: var(--ku-task); font-weight: 650; }
+#kommando-root .kunpack__failed { color: #ff8a8a; }
+#kommando-root .kunpack__working { color: var(--ku-muted); }
+
+#kommando-root .kunpack__open {
+	color: #c4b5fd;
+	text-decoration: underline;
+}
+
+#kommando-root .kunpack__subhead {
+	margin: 6px 0;
+	font-size: 12px;
+	font-weight: 650;
+	color: var(--ku-muted);
+}
+
+#kommando-root .kunpack__extras {
+	flex: none;
+}
+
+#kommando-root .kunpack__extralist {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 7px;
+}
+
+#kommando-root .kunpack__copy {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 7px;
+	max-width: 100%;
+	height: auto;
+	padding: 5px 10px;
+	border: 1px solid var(--ku-line);
+	border-radius: 9px;
+	background: var(--ku-soft);
+	font-weight: 400;
+	text-align: start;
+	overflow-wrap: anywhere;
+	cursor: copy;
+}
+
+#kommando-root .kunpack__copy small { color: var(--ku-muted); }
+#kommando-root .kunpack__copy em { font-style: normal; font-size: 12px; }
+#kommando-root .kunpack__ok { color: var(--ku-task); }
+#kommando-root .kunpack__bad { color: #ff8a8a; }
+
+#kommando-root .kunpack__empty {
+	margin: auto;
+	max-width: 340px;
+	text-align: center;
+}
+
+#kommando-root .kunpack__emptymark {
+	display: inline-flex;
+	color: #c4b5fd;
+}
+
+#kommando-root .kunpack__emptymark svg {
+	width: 46px;
+	height: 46px;
+	stroke-width: 1.2;
+}
+
+#kommando-root .kunpack__emptytitle {
+	margin: 10px 0 6px;
+	font-weight: 700;
+	font-size: 16px;
+}
+
+#kommando-root .kunpack__emptytext {
+	margin: 0;
+	color: var(--ku-muted);
+}
+
+/* Threads ----------------------------------------------------------- */
+
+#kommando-root .kunpack__threads {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	overflow: hidden;
+}
+
+#kommando-root .kunpack__threads [data-thread] {
+	--k: var(--ku-event);
+}
+
+#kommando-root .kunpack__threads [data-kind='task'] { --k: var(--ku-task); }
+
+#kommando-root .kunpack__threads path {
+	fill: none;
+	stroke: var(--k);
+	stroke-width: 1.4;
+	opacity: 0.5;
+}
+
+#kommando-root .kunpack__threads circle {
+	fill: var(--k);
+}
+
+#kommando-root .kunpack__threads .is-off {
+	opacity: 0.18;
+}
+
+#kommando-root .kunpack__threads path.is-active {
+	opacity: 1;
+	stroke-width: 2.4;
+}
+
+/* Entrance: cards arrive, then the threads draw. */
+
+#kommando-root .kunpack__main.is-entering .kunpack__card {
+	animation: kunpack-in 0.42s var(--kommando-ease) both;
+	animation-delay: calc(var(--i) * 70ms);
+}
+
+#kommando-root .kunpack__main.is-entering .kunpack__threads path {
+	stroke-dasharray: 1;
+	animation: kunpack-draw 0.6s ease-out both;
+	animation-delay: calc(var(--i) * 70ms + 160ms);
+}
+
+@keyframes kunpack-in {
+	from { opacity: 0; transform: translateX(-14px); }
+}
+
+@keyframes kunpack-draw {
+	from { stroke-dashoffset: 1; }
+	to { stroke-dashoffset: 0; }
+}
+
+/* Foot -------------------------------------------------------------- */
+
+#kommando-root .kunpack__foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 18px;
+	border-top: 1px solid var(--ku-line);
+}
+
+#kommando-root .kunpack__progress {
+	margin-inline-start: auto;
+	color: var(--ku-task);
+	font-size: 13px;
+}
+
+/* Narrow ------------------------------------------------------------ */
+
+@media (max-width: 760px) {
+	#kommando-root.is-unpack .kommando__dialog {
+		width: 100vw;
+		height: 100vh;
+		height: 100dvh;
+		margin: 0;
+	}
+
+	#kommando-root .kunpack__head {
+		flex-wrap: wrap;
+		padding: 10px 12px;
+		padding-top: max(10px, env(safe-area-inset-top));
+	}
+
+	#kommando-root .kunpack__esc {
+		margin-inline-start: auto;
+	}
+
+	#kommando-root .kunpack__chips {
+		order: 5;
+		flex-basis: 100%;
+		margin: 0;
+		justify-content: flex-start;
+	}
+
+	#kommando-root .kunpack__chips:empty {
+		display: none;
+	}
+
+	#kommando-root .kunpack__main {
+		display: block;
+		overflow: auto;
+		padding: 0 12px;
+	}
+
+	#kommando-root .kunpack__source {
+		max-height: 190px;
+	}
+
+	#kommando-root .kunpack__cards {
+		overflow: visible;
+		padding: 0 0 12px;
+	}
+
+	#kommando-root .kunpack__why,
+	#kommando-root .kunpack__why-past {
+		flex-basis: 100%;
+		margin: 0;
+	}
+
+	#kommando-root .kunpack__foot {
+		gap: 8px;
+		padding: 10px 12px;
+		padding-bottom: max(10px, env(safe-area-inset-bottom));
+	}
+
+	#kommando-root .kunpack__progress:empty {
+		display: none;
+	}
+
+	#kommando-root .kunpack__foot .kunpack__primary {
+		margin-inline-start: auto;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#kommando-root .kunpack__main .kunpack__card,
+	#kommando-root .kunpack__main .kunpack__threads path {
+		animation: none !important;
+	}
+}

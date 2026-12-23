@@ -103,6 +103,12 @@ final class OrbitRules {
 		return ['next' => $next, 'last' => $last];
 	}
 
+	/** Whether an entry takes up time: not cancelled and not marked as free. */
+	public static function busy(array $object): bool {
+		return strtoupper(self::text($object, 'STATUS')) !== 'CANCELLED'
+			&& strtoupper(self::text($object, 'TRANSP')) !== 'TRANSPARENT';
+	}
+
 	/** The object of one search result as plain data, or null when it has no usable start. */
 	public static function event(array $object, int $defaultMinutes = 60): ?array {
 		$start = self::value($object, 'DTSTART');

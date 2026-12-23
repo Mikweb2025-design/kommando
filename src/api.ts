@@ -378,7 +378,7 @@ export async function createTask(summary: string, due?: string, priority?: strin
 			body: '<?xml version="1.0"?><d:mkcol xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:set><d:prop><d:resourcetype><d:collection/><c:calendar/></d:resourcetype><d:displayname>Tasks</d:displayname><c:supported-calendar-component-set><c:comp name="VTODO"/></c:supported-calendar-component-set></d:prop></d:set></d:mkcol>',
 		})
 		if (!mk.ok && mk.status !== 405) throw new Error('Cannot create task list: HTTP ' + mk.status)
-		calendar = { href: name + '/', vtodo: true, displayName: 'Tasks' }
+		calendar = { href: name + '/', vtodo: true, vevent: false, displayName: 'Tasks' }
 	}
 	const now = new Date()
 	const stamp = now.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z'
@@ -400,7 +400,7 @@ function escapeIcs(value: string): string {
 	return value.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n')
 }
 
-async function propfindCalendars(base: string): Promise<Array<{ href: string; vtodo: boolean; displayName: string }>> {
+async function propfindCalendars(base: string): Promise<Array<{ href: string; vtodo: boolean; vevent: boolean; displayName: string }>> {
 	const body = '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:displayname/><d:resourcetype/><c:supported-calendar-component-set/></d:prop></d:propfind>'
 	const res = await fetch(base, {
 		method: 'PROPFIND',
@@ -410,7 +410,7 @@ async function propfindCalendars(base: string): Promise<Array<{ href: string; vt
 	})
 	if (!res.ok) throw new Error('HTTP ' + res.status)
 	const xml = new DOMParser().parseFromString(await res.text(), 'application/xml')
-	const out: Array<{ href: string; vtodo: boolean; displayName: string }> = []
+	const out: Array<{ href: string; vtodo: boolean; vevent: boolean; displayName: string }> = []
 	const basePath = new URL(base).pathname
 	for (const node of Array.from(xml.getElementsByTagNameNS('DAV:', 'response'))) {
 		const href = node.getElementsByTagNameNS('DAV:', 'href')[0]?.textContent ?? ''
@@ -423,9 +423,36 @@ async function propfindCalendars(base: string): Promise<Array<{ href: string; vt
 		const path = decodeURIComponent(href.startsWith('http') ? new URL(href).pathname : href)
 		const rel = path.startsWith(basePath) ? path.slice(basePath.length) : ''
 		if (!rel) continue
-		out.push({ href: rel.replace(/^\/+/, ''), vtodo: comps.includes('VTODO'), displayName: display })
+		out.push({ href: rel.replace(/^\/+/, ''), vtodo: comps.includes('VTODO'), vevent: comps.length === 0 || comps.includes('VEVENT'), displayName: display })
 	}
 	return out
+}
+
+/** Where Unpack writes: the personal calendar and a task list, as DAV addresses with a trailing slash. */
+export async function writeTargets(needTasks: boolean): Promise<{ events: { url: string; uri: string } | null; tasks: { url: string; uri: string } | null }> {
+	const base = generateRemoteUrl('dav') + '/calendars/' + encodeURIComponent(getUid()) + '/'
+	const own = (await propfindCalendars(base)).filter((c) => !/_shared_by_|^contact_birthdays\//.test(c.href))
+	const pick = (list: typeof own) => {
+		const found = list.find((c) => c.href === 'personal/') ?? list[0]
+		return found ? { url: base + found.href.split('/').map(encodeURIComponent).join('/'), uri: found.href.replace(/\/$/, '') } : null
+	}
+	let tasks = pick(own.filter((c) => c.vtodo))
+	if (!tasks && needTasks) {
+		const res = await fetch(base + 'kommando-tasks', {
+			method: 'MKCOL',
+			headers: { requesttoken: window.OC?.requestToken ?? '', 'Content-Type': 'application/xml' },
+			credentials: 'same-origin',
+			body: '<?xml version="1.0"?><d:mkcol xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:set><d:prop><d:resourcetype><d:collection/><c:calendar/></d:resourcetype><d:displayname>Tasks</d:displayname><c:supported-calendar-component-set><c:comp name="VTODO"/></c:supported-calendar-component-set></d:prop></d:set></d:mkcol>',
+		})
+		if (!res.ok && res.status !== 405) throw new Error('HTTP ' + res.status)
+		tasks = { url: base + 'kommando-tasks/', uri: 'kommando-tasks' }
+	}
+	// Calendars that only hold tasks are listed with VTODO; an event goes to one that is not task-only.
+	return { events: pick(own.filter((c) => c.vevent)), tasks }
+}
+
+export async function deleteNote(id: number): Promise<void> {
+	await axios.delete(generateUrl('/apps/notes/api/v1/notes/' + id))
 }
 
 export async function provisioningCreateUser(userid: string, password: string, displayName?: string, email?: string): Promise<void> {
