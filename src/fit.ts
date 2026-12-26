@@ -243,7 +243,7 @@ function create(host: FitHost): FitView {
 			return
 		}
 		render()
-		root.querySelector<HTMLElement>('.kfit__primary:not(:disabled), .kfit__back')?.focus()
+		root.querySelector<HTMLElement>('.kfit__primary, .kfit__back')?.focus()
 	}
 
 	/* ------------------------------ board ---------------------------- */
@@ -553,9 +553,8 @@ function create(host: FitHost): FitView {
 			foot.append(undo)
 		}
 		const go = button(n === 1 ? t('Reserve 1 time in my calendar') : t('Reserve {n} times in my calendar', { n: number(n) }), 'primary', () => void reserve())
-		go.disabled = n === 0
 		go.dataset.focus = 'go'
-		foot.append(go)
+		if (n) foot.append(go)
 
 		root.replaceChildren(header(), body, foot)
 		body.scrollTop = scroll
@@ -639,7 +638,7 @@ function create(host: FitHost): FitView {
 		if (warning) notes = [...notes, warning]
 		if (!tasks.length) return void read()
 		render()
-		root.querySelector<HTMLElement>('.kfit__foot button:not(:disabled)')?.focus()
+		root.querySelector<HTMLElement>('.kfit__foot button')?.focus()
 	}
 
 	root.addEventListener('keydown', (event) => {
