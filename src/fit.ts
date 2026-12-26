@@ -385,6 +385,8 @@ function create(host: FitHost): FitView {
 				const node = el('div', reserved ? 'block is-booked' : 'meeting')
 				node.title = `${clock(m.start)}–${clock(m.end)} ${m.title}`
 				if (reserved) node.dataset.task = m.task
+				// The number ties a narrow reserved piece to its task in the list.
+				if (reserved) node.append(el('b', 'num', String(numbers.get(m.task))))
 				node.append(el('span', 'label', m.title || t('(no title)')))
 				put(node, m.start, m.end)
 			}
