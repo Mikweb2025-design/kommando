@@ -544,11 +544,11 @@ function create(host: FitHost): FitView {
 		for (const note of notes) body.append(el('p', 'warn', note))
 
 		const foot = el('footer', 'foot')
-		const journal = stored<string[]>('blocks', [])
+		const held = reserved().length
 		const n = newBlocks().length
 		foot.append(el('span', 'promise', t('Only new events in your own calendar. Your tasks and meetings are not changed.')))
-		if (journal.length) {
-			const undo = button(journal.length === 1 ? t('Remove 1 reserved time') : t('Remove {n} reserved times', { n: number(journal.length) }), 'ghost', () => void remove())
+		if (held) {
+			const undo = button(held === 1 ? t('Remove 1 reserved time') : t('Remove {n} reserved times', { n: number(held) }), 'ghost', () => void remove())
 			undo.dataset.focus = 'undo'
 			foot.append(undo)
 		}
@@ -564,15 +564,39 @@ function create(host: FitHost): FitView {
 
 	/* ------------------------------ write ---------------------------- */
 
-	/** One more try after a moment: a busy server can refuse a single write. */
+	/** A busy server can refuse a single write: up to two more tries, each after a longer moment. */
 	async function write(...args: Parameters<FitHost['dav']>): Promise<void> {
-		try {
-			await host.dav(...args)
-		} catch (error) {
-			if (!/HTTP (423|429|5\d\d)/.test((error as Error).message)) throw error
-			await new Promise((done) => window.setTimeout(done, 900))
-			await host.dav(...args)
+		for (let attempt = 1; ; attempt++) {
+			try {
+				await host.dav(...args)
+				return
+			} catch (error) {
+				if (attempt === 3 || !/HTTP (423|429|5\d\d)/.test((error as Error).message)) throw error
+				await new Promise((done) => window.setTimeout(done, 900 * attempt))
+			}
 		}
+	}
+
+	const status = (error: unknown) => Number(/HTTP (\d+)/.exec((error as Error).message)?.[1] ?? 0)
+
+	/** Deletes one event; true when it is certainly not there any more. */
+	async function erase(path: string): Promise<boolean> {
+		try {
+			await write('DELETE', path)
+			return true
+		} catch (error) {
+			// Removed by hand, or by an earlier try whose answer got lost.
+			return status(error) === 404
+		}
+	}
+
+	/**
+	 * Every reserved time there is to remove: what was written from this browser, and what the calendar
+	 * itself marks as reserved and still lies ahead (written from another device, say).
+	 */
+	function reserved(): string[] {
+		const ahead = meetings.filter((m) => m.task && m.end > Date.now()).map((m) => m.file)
+		return [...new Set([...stored<string[]>('blocks', []), ...ahead])]
 	}
 
 	async function reserve(): Promise<void> {
@@ -593,12 +617,19 @@ function create(host: FitHost): FitView {
 			if (dead) break
 			const uid = `kommando-fit-${crypto.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2)}`
 			const path = target.path + uid + '.ics'
+			// Noted before writing: an event must never exist without a way to remove it.
+			journal.push(path)
+			store('blocks', journal)
 			try {
 				await write('PUT', path, blockIcs(uid, block, Date.now()), { 'Content-Type': 'text/calendar; charset=utf-8', 'If-None-Match': '*' })
-				journal.push(path)
-				store('blocks', journal)
-			} catch {
+			} catch (error) {
+				// 412: it is there, an earlier try wrote it and only the answer got lost.
+				if (status(error) === 412) continue
 				failed++
+				if (await erase(path)) {
+					journal.splice(journal.indexOf(path), 1)
+					store('blocks', journal)
+				}
 			}
 		}
 		running = false
@@ -607,18 +638,13 @@ function create(host: FitHost): FitView {
 	}
 
 	async function remove(): Promise<void> {
-		const journal = stored<string[]>('blocks', [])
-		if (running || !journal.length) return
+		const all = reserved()
+		if (running || !all.length) return
 		running = true
 		message(t('Removing …'))
 		const rest: string[] = []
-		for (const path of journal) {
-			try {
-				await write('DELETE', path)
-			} catch (error) {
-				// Removed by hand in the meantime is fine.
-				if (!String((error as Error).message).includes('404')) rest.push(path)
-			}
+		for (const path of all) {
+			if (!(await erase(path))) rest.push(path)
 		}
 		store('blocks', rest)
 		running = false
