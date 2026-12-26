@@ -1,0 +1,689 @@
+/**
+ * Fit: the coming days as lanes, meetings as solid blocks, tasks poured into the gaps. Loaded together
+ * with js/kommando-fit.js on first use. Uses the variables of kommando.css.
+ */
+
+#kommando-root.is-fit .kommando__dialog {
+	width: min(1100px, calc(100vw - 40px));
+	height: min(800px, calc(100vh - 56px));
+	max-height: none;
+	margin-top: 28px;
+}
+
+#kommando-root.is-fit .kommando__body,
+#kommando-root.is-fit .kommando__search,
+#kommando-root.is-fit .kommando__dialog > .kommando__footer,
+#kommando-root:not(.is-fit) .kommando__fit {
+	display: none;
+}
+
+#kommando-root .kommando__fit {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+}
+
+#kommando-root .kfit {
+	--kf-line: rgba(255, 255, 255, 0.11);
+	--kf-soft: rgba(255, 255, 255, 0.055);
+	--kf-text: #eef0f8;
+	--kf-muted: #a9adc4;
+	--kf-meeting: #545c80;
+	--kf-ok: #6366f1;
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	color: var(--kf-text);
+	font-size: 14px;
+}
+
+#kommando-root .kfit [data-tone='ok'] { --kc: #7c6cf6; }
+#kommando-root .kfit [data-tone='undated'] { --kc: #1f8f96; }
+#kommando-root .kfit [data-tone='overdue'] { --kc: #c4781a; }
+#kommando-root .kfit [data-tone='late'] { --kc: #d9405c; }
+#kommando-root .kfit [data-tone='off'] { --kc: #545c80; }
+
+#kommando-root .kfit *,
+#kommando-root .kfit *::before,
+#kommando-root .kfit *::after {
+	box-sizing: border-box;
+}
+
+#kommando-root .kfit :is(button, input, select) {
+	font: inherit;
+	color: inherit;
+	margin: 0;
+	min-height: 0;
+}
+
+#kommando-root .kfit :is(button, a, input, select):focus-visible {
+	outline: 2px solid #7c9cff;
+	outline-offset: 2px;
+}
+
+#kommando-root .kfit__icon,
+#kommando-root .kfit__mark {
+	display: inline-flex;
+}
+
+/* Head -------------------------------------------------------------- */
+
+#kommando-root .kfit__head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 14px 18px;
+	border-bottom: 1px solid var(--kf-line);
+}
+
+#kommando-root .kfit__back {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 1px solid var(--kf-line);
+	border-radius: 9px;
+	background: var(--kf-soft);
+	cursor: pointer;
+}
+
+#kommando-root .kfit__mark {
+	color: #c4b5fd;
+}
+
+#kommando-root .kfit__title {
+	margin: 0;
+	font-size: 17px;
+	font-weight: 700;
+	line-height: 1.2;
+	white-space: nowrap;
+	color: var(--kf-text);
+}
+
+#kommando-root .kfit__where {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--kf-muted);
+}
+
+#kommando-root .kfit__esc {
+	flex: none;
+}
+
+/* Body -------------------------------------------------------------- */
+
+#kommando-root .kfit__body {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: hidden auto;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 18px 22px;
+}
+
+#kommando-root .kfit__body > * {
+	flex: none;
+}
+
+#kommando-root .kfit__hero {
+	--tone: #3ddc97;
+	display: grid;
+	grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+	align-items: center;
+	gap: 24px;
+}
+
+#kommando-root .kfit__hero[data-tone='late'] { --tone: #ff6b85; }
+#kommando-root .kfit__hero[data-tone='tight'] { --tone: #ffb454; }
+#kommando-root .kfit__hero[data-tone='none'] { --tone: #a9adc4; }
+
+#kommando-root .kfit__answer {
+	margin: 0;
+	font-size: 34px;
+	font-weight: 800;
+	letter-spacing: -0.025em;
+	line-height: 1.15;
+	color: var(--tone);
+	text-wrap: balance;
+}
+
+#kommando-root .kfit__line {
+	margin: 6px 0 0;
+	font-size: 14.5px;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+#kommando-root .kfit__meterbar {
+	display: flex;
+	gap: 2px;
+	height: 14px;
+	border-radius: 7px;
+	overflow: hidden;
+	background: var(--kf-soft);
+}
+
+#kommando-root .kfit__piece {
+	display: block;
+	height: 100%;
+	transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#kommando-root .kfit [data-kind='meeting'] { --kk: var(--kf-meeting); }
+#kommando-root .kfit [data-kind='work'] { --kk: #7c6cf6; }
+#kommando-root .kfit [data-kind='free'] { --kk: rgba(255, 255, 255, 0.16); }
+#kommando-root .kfit [data-kind='over'] { --kk: #d9405c; }
+
+#kommando-root .kfit__piece {
+	background: var(--kk);
+}
+
+#kommando-root .kfit__legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	margin-top: 8px;
+	font-size: 12.5px;
+	color: var(--kf-muted);
+}
+
+#kommando-root .kfit__key::before {
+	content: '';
+	display: inline-block;
+	width: 9px;
+	height: 9px;
+	margin-right: 6px;
+	border-radius: 3px;
+	background: var(--kk);
+}
+
+/* Controls ----------------------------------------------------------- */
+
+#kommando-root .kfit__controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	align-items: center;
+	padding: 8px 0;
+	border-block: 1px solid var(--kf-line);
+	font-size: 12.5px;
+	color: var(--kf-muted);
+}
+
+#kommando-root .kfit__control {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+}
+
+#kommando-root .kfit__select {
+	height: 30px;
+	width: auto;
+	padding: 2px 26px 2px 8px;
+	border: 1px solid var(--kf-line);
+	border-radius: 8px;
+	background-color: #171b33;
+	color: var(--kf-text);
+}
+
+#kommando-root .kfit__check {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	accent-color: #8b5cf6;
+	cursor: pointer;
+}
+
+/* Lanes -------------------------------------------------------------- */
+
+#kommando-root .kfit__lanes {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+#kommando-root .kfit__scale {
+	position: relative;
+	height: 14px;
+	margin: 0 6px 0 64px;
+	font-size: 11px;
+	color: var(--kf-muted);
+}
+
+#kommando-root .kfit__scale span {
+	position: absolute;
+	transform: translateX(-50%);
+}
+
+#kommando-root .kfit__lane {
+	display: flex;
+	align-items: stretch;
+	gap: 10px;
+}
+
+#kommando-root .kfit__day {
+	flex: none;
+	width: 54px;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	line-height: 1.25;
+	font-size: 11.5px;
+	color: var(--kf-muted);
+}
+
+#kommando-root .kfit__day b {
+	font-size: 14px;
+	color: var(--kf-text);
+}
+
+#kommando-root .kfit__track {
+	position: relative;
+	flex: 1 1 auto;
+	min-width: 0;
+	height: 46px;
+	border-radius: 10px;
+	background:
+		repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px calc(100% / var(--hours))),
+		var(--kf-soft);
+}
+
+#kommando-root .kfit__track > * {
+	position: absolute;
+	top: 3px;
+	bottom: 3px;
+}
+
+#kommando-root .kfit__lunch {
+	background: rgba(3, 4, 10, 0.45);
+	top: 0;
+	bottom: 0;
+}
+
+#kommando-root .kfit__past {
+	top: 0;
+	bottom: 0;
+	border-radius: 10px 0 0 10px;
+	background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0 2px, transparent 2px 7px);
+}
+
+#kommando-root .kfit :is(.kfit__meeting, .kfit__block) {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	min-width: 0;
+	padding: 0 7px;
+	border: 1px solid rgba(3, 4, 10, 0.55);
+	border-radius: 8px;
+	overflow: hidden;
+	container-type: inline-size;
+	font-size: 12px;
+	line-height: 1.2;
+	text-align: left;
+}
+
+#kommando-root .kfit__meeting {
+	background: var(--kf-meeting);
+	color: #e3e6f5;
+}
+
+#kommando-root .kfit .kfit__block {
+	background: linear-gradient(160deg, color-mix(in srgb, var(--kc, #7c6cf6) 92%, #fff), var(--kc, #7c6cf6));
+	color: #fff;
+	cursor: pointer;
+	transition: opacity 0.2s, filter 0.2s;
+}
+
+#kommando-root .kfit .kfit__block.is-booked {
+	background: rgba(124, 108, 246, 0.22);
+	border: 1.5px solid #9d90ff;
+	cursor: default;
+}
+
+#kommando-root .kfit__lanes.has-focus .kfit__block:not(.is-lit) {
+	opacity: 0.28;
+}
+
+#kommando-root .kfit__block.is-lit {
+	filter: brightness(1.18);
+}
+
+#kommando-root .kfit__label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Too narrow for words: the number alone points to the list. */
+@container (max-width: 52px) {
+	#kommando-root .kfit__label {
+		display: none;
+	}
+}
+
+#kommando-root .kfit__block .kfit__num {
+	flex: none;
+	font-size: 11px;
+	font-weight: 800;
+}
+
+#kommando-root .kfit__block.is-pouring {
+	animation: kfit-pour 0.55s cubic-bezier(0.2, 1.25, 0.4, 1) both;
+}
+
+@keyframes kfit-pour {
+	from {
+		opacity: 0;
+		transform: translateY(-34px) scale(0.92);
+	}
+}
+
+#kommando-root .kfit__flag {
+	top: -3px;
+	bottom: -3px;
+	width: 3px;
+	margin-left: -2px;
+	border-radius: 2px;
+	background: #ffd7de;
+	box-shadow: 0 0 10px 2px #ff4d6d;
+}
+
+#kommando-root .kfit__allday {
+	right: 3px;
+	z-index: 1;
+	max-width: calc(100% - 6px);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	padding: 0 10px;
+	border: 1px dashed var(--kf-line);
+	border-radius: 8px;
+	background: rgba(12, 14, 28, 0.92);
+	font-size: 11.5px;
+	cursor: pointer;
+}
+
+#kommando-root .kfit__allday.is-off {
+	left: 3px;
+}
+
+/* Tasks -------------------------------------------------------------- */
+
+#kommando-root .kfit__tasks {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+#kommando-root .kfit__task {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	padding: 9px 10px 9px 12px;
+	border: 1px solid var(--kf-line);
+	border-radius: 12px;
+	background: var(--kf-soft);
+}
+
+#kommando-root .kfit__task[data-tone='late'] {
+	border-color: #d9405c;
+}
+
+#kommando-root .kfit__task[data-tone='off'] {
+	opacity: 0.6;
+}
+
+#kommando-root .kfit__task > .kfit__num {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 7px;
+	background: var(--kc);
+	color: #fff;
+	font-size: 11.5px;
+}
+
+#kommando-root .kfit__tasktext {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	line-height: 1.4;
+}
+
+#kommando-root .kfit .kfit__name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 650;
+	color: var(--kf-text);
+	text-decoration: none;
+}
+
+#kommando-root .kfit a.kfit__name:hover {
+	text-decoration: underline;
+}
+
+#kommando-root .kfit__meta,
+#kommando-root .kfit__slot {
+	font-size: 12px;
+	color: var(--kf-muted);
+	overflow-wrap: anywhere;
+}
+
+#kommando-root .kfit__slot {
+	color: #cdc8ff;
+}
+
+#kommando-root .kfit__task[data-tone='late'] .kfit__slot {
+	color: #ff9bac;
+	font-weight: 650;
+}
+
+#kommando-root .kfit__task[data-tone='overdue'] .kfit__slot {
+	color: #ffcf8a;
+}
+
+#kommando-root .kfit__size {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+#kommando-root .kfit .kfit__step {
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border: 1px solid var(--kf-line);
+	border-radius: 7px;
+	background: var(--kf-soft);
+	cursor: pointer;
+}
+
+#kommando-root .kfit .kfit__step:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+#kommando-root .kfit__minutes {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	min-width: 68px;
+	font-size: 12.5px;
+	font-weight: 650;
+	line-height: 1.25;
+	white-space: nowrap;
+}
+
+#kommando-root .kfit__minutes small {
+	font-size: 10.5px;
+	font-weight: 500;
+	color: var(--kf-muted);
+}
+
+#kommando-root .kfit__note,
+#kommando-root .kfit__warn {
+	margin: 0;
+	font-size: 12.5px;
+	color: var(--kf-muted);
+	overflow-wrap: anywhere;
+}
+
+#kommando-root .kfit__warn {
+	color: #ffcf8a;
+}
+
+/* Foot and messages -------------------------------------------------- */
+
+#kommando-root .kfit__foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 22px;
+	border-top: 1px solid var(--kf-line);
+}
+
+#kommando-root .kfit__promise {
+	flex: 1 1 240px;
+	font-size: 12.5px;
+	color: var(--kf-muted);
+}
+
+#kommando-root .kfit :is(.kfit__primary, .kfit__ghost) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 9px 20px;
+	border: 1px solid var(--kf-line);
+	border-radius: 11px;
+	background: var(--kf-soft);
+	color: var(--kf-text);
+	font-weight: 650;
+	line-height: 1.3;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+#kommando-root .kfit .kfit__primary {
+	border-color: transparent;
+	background: linear-gradient(120deg, #6366f1, #8b5cf6);
+	color: #fff;
+	box-shadow: 0 8px 22px -10px rgba(139, 92, 246, 0.9);
+}
+
+#kommando-root .kfit .kfit__primary:disabled {
+	opacity: 0.45;
+	cursor: default;
+	box-shadow: none;
+}
+
+#kommando-root .kfit__message {
+	margin: auto;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	max-width: 520px;
+	padding: 24px;
+	text-align: center;
+}
+
+#kommando-root .kfit__lead {
+	margin: 0;
+	font-size: 20px;
+	font-weight: 650;
+}
+
+#kommando-root .kfit__message .kfit__note {
+	font-size: 14px;
+}
+
+#kommando-root .kfit__actions {
+	display: flex;
+	gap: 8px;
+}
+
+@media (max-width: 700px) {
+	#kommando-root.is-fit .kommando__dialog {
+		width: 100vw;
+		height: 100dvh;
+		margin: 0;
+		border-radius: 0;
+	}
+
+	#kommando-root .kfit__body {
+		padding: 14px 12px;
+	}
+
+	#kommando-root .kfit__hero {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+	}
+
+	#kommando-root .kfit__answer {
+		font-size: 28px;
+	}
+
+	#kommando-root .kfit__day {
+		width: 42px;
+	}
+
+	#kommando-root .kfit__scale {
+		margin-left: 52px;
+	}
+
+	#kommando-root .kfit :is(.kfit__meeting, .kfit__block) {
+		padding: 0 3px;
+		justify-content: center;
+	}
+
+	#kommando-root .kfit__task {
+		flex-wrap: wrap;
+	}
+
+	#kommando-root .kfit__tasktext {
+		flex-basis: calc(100% - 80px);
+	}
+
+	#kommando-root .kfit__size {
+		margin-left: auto;
+	}
+
+	#kommando-root .kfit__foot {
+		padding: 10px 12px;
+	}
+
+	#kommando-root .kfit__foot button {
+		flex: 1 1 auto;
+	}
+
+	#kommando-root .kfit__promise {
+		flex-basis: 100%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#kommando-root .kfit * {
+		animation: none !important;
+		transition: none !important;
+	}
+}

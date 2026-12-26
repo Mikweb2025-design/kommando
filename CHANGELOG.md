@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0 – 2026-12-26
+
+### Added
+- **Will it fit?** Type `fit` (`passt das`, `plan week`, `wochenplan`, `pianifica settimana`, `ci sta`, `planifier`, `planificar`) or pick “Will my week fit?”. The next 5 or 10 working days appear as lanes: your meetings, and your open tasks poured into the free gaps, earliest due date first, long ones split into pieces of at least 30 minutes. The answer comes first: it fits, it is full, or it will not fit, with exactly how much work has no place before its due date and a red mark at that moment.
+- A task's length is its estimated duration or what its title says (`2h`, `45m`, `1h30`); otherwise an assumed value you choose, marked as such. Change single lengths, leave tasks out, move the working hours or the lunch break and the plan reflows.
+- **Reserve the times** as events in your own calendar, and remove them again with one click. Asking again counts reserved time, so nothing is planned twice. Tasks and existing meetings are never changed.
+- Weekends stay free; all-day entries leave their day free unless you say otherwise; free, cancelled and declined entries do not count; calendars shared with you are not counted.
+- German and Italian translations. New `js/kommando-fit.js`, loaded on first use. Only CalDAV with your own permissions; no new server route, no database migration.
+
 ## 0.8.0 – 2026-12-23
 
 ### Added

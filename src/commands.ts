@@ -51,6 +51,7 @@ import {
 	type ParsedTimeRange,
 } from './parser'
 import { parseTidy } from './tidy-core'
+import { parseFit } from './fit-core'
 import { fuzzyScore, highlight, recentIds } from './ranking'
 import { cancelTimer, formatRemaining, loadTimers, parseTimer, startTimer } from './timers'
 import type { AppContext, BootInfo, Item, OrbitAction, OrbitContext, ParamSpec, PreviewLine } from './types'
@@ -266,6 +267,7 @@ export function catalogItems(boot: BootInfo): Item[] {
 		orbitItem(),
 		unpackItem(),
 		tidyItem(),
+		fitItem(),
 		searchPeopleItem(),
 		boot.apps.spreed ? createRoomItem() : null,
 		mailComposeItem(),
@@ -755,6 +757,23 @@ export function tidyItem(folder = ''): Item {
 	}
 }
 
+export function fitItem(): Item {
+	return {
+		id: 'action:fit',
+		group: 'action',
+		title: t('kommando', 'Will my week fit?'),
+		subtitle: t('kommando', 'Your open tasks poured into the free time between your meetings'),
+		icon: '⚖️',
+		keywords: ['fit', 'plan', 'week', 'workload', 'deadline', 'woche', 'planen', 'auslastung', 'settimana', 'pianifica', 'scadenze', 'semaine', 'planifier', 'semana', 'planificar'],
+		preview: [
+			{ label: t('kommando', 'Will it fit?'), value: t('kommando', 'Shows whether your open tasks can be done before they are due, and when'), tone: 'strong' },
+			{ label: t('kommando', 'Safety'), value: t('kommando', 'Only new events in your own calendar. Your tasks and meetings are not changed.') },
+		],
+		run: async () => ({ message: 'Open Kommando and type “fit”' }),
+		weight: 56,
+	}
+}
+
 /** The commands Orbit offers, prefilled for one person and run through the usual preview and confirmation. */
 export function orbitActionItem(action: OrbitAction, context: OrbitContext, boot: BootInfo): Item {
 	const { person, token, title = '', body = '', preview = [] } = context
@@ -805,10 +824,10 @@ function helpItem(): Item {
 		id: 'action:help',
 		group: 'action',
 		title: 'Keyboard help and all commands',
-		subtitle: '? for help, > for commands, @ people, about <name>, unpack, tidy <folder>, # Talk, / files, = calculator, ! AI',
+		subtitle: '? for help, > for commands, @ people, about <name>, fit, unpack, tidy <folder>, # Talk, / files, = calculator, ! AI',
 		icon: '⌨️',
 		keywords: ['aiuto', 'help', 'hilfe', 'aide', 'ayuda', 'tasti', 'shortcut', 'comandi'],
-		run: async () => ({ message: 'Type > commands, @ people, about <name> for Orbit, unpack for pasted text, tidy <folder>, # Talk, / files, = calculator, ! AI' }),
+		run: async () => ({ message: 'Type > commands, @ people, about <name> for Orbit, unpack for pasted text, fit for your week, tidy <folder>, # Talk, / files, = calculator, ! AI' }),
 		weight: 10,
 	}
 }
@@ -822,6 +841,7 @@ export function naturalLanguageItems(term: string, boot: BootInfo, _ctx: AppCont
 	if (t.length < 3) return []
 	const unpack = t.match(/^(?:unpack|auspacken|spacchetta|d[ée]baller|desempaquetar)(?:\s+([\s\S]+))?$/i)
 	if (unpack) return [unpackItem(unpack[1])]
+	if (parseFit(t)) return [fitItem()]
 	const tidy = parseTidy(t)
 	if (tidy !== null) return [tidyItem(tidy)]
 	const parsed = parseCommand(t, new Date())

@@ -155,6 +155,26 @@ export interface TidyHost {
 	close: () => void
 }
 
+export interface FitHost {
+	mount: HTMLElement
+	uid: string
+	email: string
+	tasksApp: boolean
+	locale: string
+	t: (text: string, vars?: Record<string, string | number>) => string
+	icon: (name: string) => string
+	url: (path: string) => string
+	/** DAV below remote.php/dav, with the person's own permissions; throws "HTTP <status>". */
+	dav: (method: string, path: string, body?: string, headers?: Record<string, string>) => Promise<Response>
+	leave: () => void
+}
+
+export interface FitView {
+	focus: () => void
+	escape: () => void
+	destroy: () => void
+}
+
 export interface TidyView {
 	focus: () => void
 	/** Escape pressed while the focus was outside the card. */

@@ -17,6 +17,7 @@ No mouse, no app switching. Kommando searches and acts through the official Next
 * **Orbit** – type “about Anna” (“über Anna”, “su Anna”) and see everything between you and that person on one card: status and local time, the next and the last meeting, files shared either way, Talk, common Deck cards and your tasks, circling on rings by recency. Arrow keys travel, Enter opens, typing filters, and one key prepares your next meeting as a note. Also as a plain list.
 * **Unpack** – paste a mail, a chat or the minutes: dates, requests, links and numbers light up, each with a thread to the words it comes from. Tick what you want and get events and tasks, with your own calendar shown for clashes, one click to undo. No AI, nothing created before you say so.
 * **Tidy up** – type “tidy Downloads” (“aufräumen”, “riordina”): every file of a folder appears as a small sheet and walks to where it belongs – identical copies (compared byte for byte), older versions, screenshots, photos by month, numbered series, forgotten files. Untick what you disagree with, rename the folders, move, and take it all back with one click. Nothing is deleted or overwritten.
+* **Will it fit?** – type “fit” (“passt das”, “pianifica settimana”): your open tasks are poured into the free time between your meetings, earliest due date first. You see what cannot be done before it is due, change durations and working hours, and reserve the times as calendar events, removable with one click.
 * **Talk** – jump to a conversation, send a message (with preview), start a call, create a group conversation, share a file.
 * **Calendar** – “meeting with Anna tomorrow at 10 for 1 hour in Blue room”: checks availability, creates the event and invites the attendees.
 * **Tasks, Deck, Notes** – “task: call Bianchi on Friday !high”, “card: Bianchi offer in Sales/To do due Friday @Marco”, “note: meeting ideas …”.
@@ -31,7 +32,7 @@ No mouse, no app switching. Kommando searches and acts through the official Next
 
 **Private by design.** No data leaves your server. Kommando only uses APIs you already have access to; nothing is executed without preview and confirmation. See `docs/API.md`.
 ]]></description>
-    <version>0.8.0</version>
+    <version>0.9.0</version>
     <licence>AGPL-3.0-or-later</licence>
     <author>Kommando contributors</author>
     <namespace>Kommando</namespace>
@@ -42,11 +43,11 @@ No mouse, no app switching. Kommando searches and acts through the official Next
     <bugs>https://github.com/Mikweb2025-design/kommando/issues</bugs>
     <repository type="git">https://github.com/Mikweb2025-design/kommando.git</repository>
     <screenshot small-thumbnail="https://github.com/Mikweb2025-design/kommando/raw/main/docs/screenshots/store-hero.png">https://github.com/Mikweb2025-design/kommando/raw/main/docs/screenshots/store-hero.png</screenshot>
+    <screenshot>https://github.com/Mikweb2025-design/kommando/raw/main/docs/screenshots/fit.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/kommando/raw/main/docs/screenshots/tidy.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/kommando/raw/main/docs/screenshots/unpack.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/kommando/raw/main/docs/screenshots/orbit.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/kommando/raw/main/docs/screenshots/plain-words.png</screenshot>
-    <screenshot>https://github.com/Mikweb2025-design/kommando/raw/main/docs/screenshots/macros.png</screenshot>
     <dependencies>
         <php min-version="8.1"/>
         <nextcloud min-version="31" max-version="35"/>

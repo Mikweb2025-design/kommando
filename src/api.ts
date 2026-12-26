@@ -342,6 +342,18 @@ export async function dav(method: string, path: string, body?: string, headers: 
 	return res
 }
 
+/** DAV below remote.php/dav (calendars); throws "HTTP <status>". */
+export async function davRoot(method: string, path: string, body?: string, headers: Record<string, string> = {}): Promise<Response> {
+	const res = await fetch(generateRemoteUrl('dav') + '/' + path, {
+		method,
+		headers: { requesttoken: window.OC?.requestToken ?? '', ...headers },
+		body,
+		credentials: 'same-origin',
+	})
+	if (!res.ok) throw new Error(`HTTP ${res.status}`)
+	return res
+}
+
 export async function createFolder(path: string): Promise<void> {
 	await dav('MKCOL', path)
 }
