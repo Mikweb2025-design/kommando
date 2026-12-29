@@ -1,5 +1,9 @@
 # Kommando – Command Palette
 
+[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?business=info%40daniele-michelin.com&currency_code=EUR&no_recurring=1)
+
+If this project helps you, you can support it with a **one-time donation** via PayPal (info@daniele-michelin.com). No subscription.
+
 Ctrl+K for Nextcloud: search and act on files, people, Talk, Calendar, Deck, Notes and tasks from the keyboard.
 
 ![Kommando in action](docs/kommando-demo.gif)
