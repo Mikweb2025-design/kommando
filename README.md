@@ -18,6 +18,7 @@ Press **Ctrl+K** (⌘K on a Mac) on any Nextcloud page. Type what you want and r
 - **Unpack** – paste a mail, a chat or minutes (or type `unpack`): every date and request is highlighted and becomes an event or a task card, with clashes from your calendar; create what you tick, undo in one click. Local rules in five languages, no AI.
 - **Will it fit?** – type `fit` (`passt das`, `pianifica settimana`): open tasks poured into the free time between your meetings for the next 5 or 10 working days, with what will be late before it is; reserve the times as events, undo in one click.
 - **Tidy up** – type `tidy Downloads` (`aufräumen`, `riordina`): see where every file of a folder would go (identical copies, older versions, screenshots, photos, series, forgotten files), move what you tick, undo in one click. Nothing is deleted or overwritten.
+- **Open doors** – type `doors` (`offene Türen`, `porte aperte`) or `who can see Anna`: everything you share on one map, open links without password or end date first; add end dates or passwords, make view only, with undo.
 - **Talk** – open a conversation, send a message (with preview), start a call, create a group, share a file.
 - **Calendar** – “meeting with Anna tomorrow at 10 for 1 hour in room Blue”: checks availability, creates the event and invites.
 - **Tasks, Deck, Notes** – “task: call Bianchi on Friday !high”, “card: Bianchi offer in Sales/To do”, “note: meeting ideas …”.
@@ -47,13 +48,13 @@ Requirements: Nextcloud 31–35, PHP 8.1+.
 
 ```bash
 npm install
-npm run build      # js/kommando-boot.js + js/kommando-palette.js + js/kommando-orbit.js + js/kommando-unpack.js + js/kommando-tidy.js + js/kommando-fit.js
+npm run build      # js/kommando-boot.js + js/kommando-palette.js + js/kommando-orbit.js + js/kommando-unpack.js + js/kommando-tidy.js + js/kommando-fit.js + js/kommando-doors.js
 npm test           # parser tests
 bin/pack.sh        # dist/kommando-<version>.tar.gz
 bin/deploy.sh root@host
 ```
 
-The boot script is ~1.7 KB gzipped and is loaded on every authenticated page; the palette (~67 KB gzipped) is loaded on the first Ctrl+K only and is then cached. Orbit (~10 KB gzipped) is loaded when you first open a person, Unpack (~15 KB gzipped) when you first unpack a text, Tidy up (~9 KB gzipped) when you first tidy a folder, Fit (~10 KB gzipped) when you first ask whether your week fits.
+The boot script is ~1.7 KB gzipped and is loaded on every authenticated page; the palette (~67 KB gzipped) is loaded on the first Ctrl+K only and is then cached. Orbit (~10 KB gzipped) is loaded when you first open a person, Unpack (~15 KB gzipped) when you first unpack a text, Tidy up (~9 KB gzipped) when you first tidy a folder, Fit (~10 KB gzipped) when you first ask whether your week fits, Open doors (~7 KB gzipped) when you first look at your shares.
 
 Other apps can add commands through `window.OCA.Kommando.registerCommand` and the PHP `RegisterCommandsEvent`; see [`docs/API.md`](docs/API.md) and [`docs/demo-commands.js`](docs/demo-commands.js).
 

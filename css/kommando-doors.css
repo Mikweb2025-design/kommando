@@ -1,0 +1,629 @@
+/**
+ * Open doors: your shares on a radar, with the fixes beside it. Loaded together with
+ * js/kommando-doors.js on first use. Uses the variables of kommando.css.
+ */
+
+#kommando-root.is-doors .kommando__dialog {
+	width: min(1100px, calc(100vw - 40px));
+	height: min(780px, calc(100vh - 56px));
+	max-height: none;
+	margin-top: 28px;
+}
+
+#kommando-root.is-doors .kommando__body,
+#kommando-root.is-doors .kommando__search,
+#kommando-root.is-doors .kommando__dialog > .kommando__footer,
+#kommando-root:not(.is-doors) .kommando__doors {
+	display: none;
+}
+
+#kommando-root .kommando__doors {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+}
+
+#kommando-root .kdoors {
+	--kd-line: rgba(255, 255, 255, 0.11);
+	--kd-soft: rgba(255, 255, 255, 0.055);
+	--kd-text: #eef0f8;
+	--kd-muted: #a9adc4;
+	--kd-focus: #7c9cff;
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	color: var(--kd-text);
+	font-size: 14px;
+}
+
+#kommando-root .kdoors [data-level='open'] { --kc: #ff6b7d; }
+#kommando-root .kdoors [data-level='ajar'] { --kc: #ffb454; }
+#kommando-root .kdoors [data-level='shut'] { --kc: #3ddc97; }
+#kommando-root .kdoors [data-level='inside'] { --kc: #7c9cff; }
+
+#kommando-root .kdoors *,
+#kommando-root .kdoors *::before,
+#kommando-root .kdoors *::after {
+	box-sizing: border-box;
+}
+
+#kommando-root .kdoors :is(button, input, select) {
+	font: inherit;
+	color: inherit;
+	margin: 0;
+	min-height: 0;
+}
+
+#kommando-root .kdoors :is(button, a, input, select):focus-visible {
+	outline: 2px solid var(--kd-focus);
+	outline-offset: 2px;
+}
+
+#kommando-root .kdoors__icon,
+#kommando-root .kdoors__mark,
+#kommando-root .kdoors__kind,
+#kommando-root .kdoors__blankmark {
+	display: inline-flex;
+	flex: none;
+}
+
+/* Head -------------------------------------------------------------- */
+
+#kommando-root .kdoors__head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 14px 18px;
+	border-bottom: 1px solid var(--kd-line);
+}
+
+#kommando-root .kdoors__back {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 1px solid var(--kd-line);
+	border-radius: 9px;
+	background: var(--kd-soft);
+	cursor: pointer;
+}
+
+#kommando-root .kdoors__mark {
+	color: #c4b5fd;
+}
+
+#kommando-root .kdoors__title {
+	margin: 0;
+	font-size: 17px;
+	font-weight: 700;
+	line-height: 1.2;
+	white-space: nowrap;
+	color: var(--kd-text);
+}
+
+#kommando-root .kdoors__where {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--kd-muted);
+}
+
+/* Layout ------------------------------------------------------------ */
+
+#kommando-root .kdoors__body {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+}
+
+#kommando-root .kdoors__side {
+	min-width: 0;
+	min-height: 0;
+	overflow: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 16px 18px;
+	border-right: 1px solid var(--kd-line);
+}
+
+#kommando-root .kdoors__main {
+	min-width: 0;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 14px 16px;
+}
+
+#kommando-root .kdoors__answer {
+	margin: 0;
+	font-size: 22px;
+	font-weight: 750;
+	line-height: 1.28;
+	letter-spacing: -0.01em;
+	text-align: center;
+	text-wrap: balance;
+}
+
+/* Radar ------------------------------------------------------------- */
+
+#kommando-root .kdoors__radar {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	margin: auto 0;
+}
+
+#kommando-root .kdoors__map {
+	display: block;
+	width: 100%;
+	max-width: 500px;
+	height: auto;
+	max-height: calc(100vh - 300px);
+	aspect-ratio: 1;
+	overflow: visible;
+}
+
+#kommando-root .kdoors__ring {
+	stroke: var(--kd-line);
+	stroke-width: 1;
+}
+
+#kommando-root .kdoors__ring--0 { fill: rgba(124, 156, 255, 0.07); }
+
+#kommando-root .kdoors__ring--2 {
+	stroke: rgba(255, 107, 125, 0.45);
+	stroke-dasharray: 3 6;
+}
+
+#kommando-root .kdoors__spoke {
+	stroke: var(--kc);
+	stroke-width: 1;
+	opacity: 0.22;
+}
+
+#kommando-root .kdoors__ringname {
+	fill: var(--kd-muted);
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+}
+
+#kommando-root .kdoors__dot {
+	cursor: pointer;
+	transition: opacity 0.2s;
+}
+
+#kommando-root .kdoors__core {
+	fill: var(--kc);
+	stroke: #0b0d18;
+	stroke-width: 2;
+}
+
+#kommando-root .kdoors__dot.is-on .kdoors__core {
+	stroke: #fff;
+	stroke-width: 3;
+}
+
+#kommando-root .kdoors__dot.is-off {
+	opacity: 0.12;
+}
+
+#kommando-root .kdoors__halo {
+	fill: var(--kc);
+	opacity: 0;
+	animation: kdoors-halo 2.2s ease-out 3 var(--turn);
+}
+
+#kommando-root .kdoors__map--sweep .kdoors__core {
+	animation: kdoors-in 0.45s var(--kommando-ease, ease) var(--turn) backwards;
+}
+
+@keyframes kdoors-in {
+	from { opacity: 0; transform: scale(2.6); }
+}
+
+@keyframes kdoors-halo {
+	0% { opacity: 0.55; transform: scale(1); }
+	100% { opacity: 0; transform: scale(2.8); }
+}
+
+#kommando-root .kdoors__hub circle {
+	fill: #171a2e;
+	stroke: rgba(255, 107, 125, 0.7);
+	stroke-width: 2;
+}
+
+#kommando-root .kdoors__hub[data-clean='1'] circle {
+	stroke: rgba(61, 220, 151, 0.7);
+}
+
+#kommando-root .kdoors__hubnumber {
+	fill: #fff;
+	font-size: 34px;
+	font-weight: 800;
+}
+
+#kommando-root .kdoors__hubword {
+	fill: var(--kd-muted);
+	font-size: 11px;
+	font-weight: 600;
+}
+
+#kommando-root .kdoors__legend {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 4px 14px;
+	margin: 6px 0 0;
+	font-size: 12px;
+	color: var(--kd-muted);
+}
+
+#kommando-root .kdoors__key::before {
+	content: '';
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	margin-right: 6px;
+	border-radius: 50%;
+	background: var(--kc);
+}
+
+#kommando-root .kdoors__caption {
+	margin: 0;
+	min-height: 20px;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 13px;
+}
+
+#kommando-root .kdoors__note,
+#kommando-root .kdoors__hint,
+#kommando-root .kdoors__progress {
+	margin: 0;
+	font-size: 12.5px;
+	color: var(--kd-muted);
+	text-align: center;
+}
+
+#kommando-root .kdoors__hint:empty,
+#kommando-root .kdoors__progress:empty,
+#kommando-root .kdoors__toast:empty {
+	display: none;
+}
+
+/* Controls ---------------------------------------------------------- */
+
+#kommando-root .kdoors :is(.kdoors__filter, .kdoors__days) {
+	height: 38px;
+	padding: 0 12px;
+	border: 1px solid var(--kd-line);
+	border-radius: 11px;
+	background: var(--kd-soft);
+}
+
+#kommando-root .kdoors__filter {
+	flex: none;
+	width: 100%;
+}
+
+#kommando-root .kdoors__days option {
+	background: #171a2e;
+}
+
+#kommando-root .kdoors__bulk {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+#kommando-root .kdoors__bulk .kdoors__primary {
+	flex: 1 1 200px;
+}
+
+#kommando-root .kdoors :is(.kdoors__primary, .kdoors__ghost, .kdoors__danger, .kdoors__file) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 34px;
+	padding: 6px 13px;
+	border: 1px solid var(--kd-line);
+	border-radius: 10px;
+	background: var(--kd-soft);
+	color: var(--kd-text);
+	font-weight: 600;
+	font-size: 13px;
+	line-height: 1.25;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+#kommando-root .kdoors .kdoors__primary {
+	border-color: transparent;
+	background: linear-gradient(120deg, #4f6fe8, #8b5cf6);
+	color: #fff;
+}
+
+#kommando-root .kdoors .kdoors__danger {
+	border-color: rgba(255, 107, 125, 0.45);
+	color: #ff9aa6;
+}
+
+/* List -------------------------------------------------------------- */
+
+#kommando-root .kdoors__list {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 3px;
+}
+
+#kommando-root .kdoors__list > * {
+	flex: none;
+}
+
+#kommando-root .kdoors__group {
+	margin: 6px 0 0;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--kc);
+}
+
+#kommando-root .kdoors__items {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+#kommando-root .kdoors__item {
+	border: 1px solid var(--kd-line);
+	border-radius: 13px;
+	background: var(--kd-soft);
+}
+
+#kommando-root .kdoors .kdoors__row {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	width: 100%;
+	height: auto;
+	padding: 10px 12px;
+	border: 0;
+	border-radius: 13px;
+	background: none;
+	text-align: left;
+	font-weight: 400;
+	cursor: pointer;
+}
+
+#kommando-root .kdoors__pin {
+	flex: none;
+	width: 4px;
+	align-self: stretch;
+	border-radius: 4px;
+	background: var(--kc);
+}
+
+#kommando-root .kdoors__kind {
+	margin-top: 1px;
+	color: var(--kd-muted);
+}
+
+#kommando-root .kdoors__words {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+}
+
+#kommando-root .kdoors__name,
+#kommando-root .kdoors__who {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+#kommando-root .kdoors__name {
+	font-weight: 650;
+}
+
+#kommando-root .kdoors__who {
+	font-size: 12.5px;
+	color: var(--kd-muted);
+}
+
+#kommando-root .kdoors__chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	white-space: normal;
+}
+
+#kommando-root .kdoors__chip {
+	padding: 1px 8px;
+	border-radius: 99px;
+	border: 1px solid var(--kd-line);
+	font-size: 11.5px;
+	line-height: 1.6;
+	color: var(--kd-muted);
+}
+
+#kommando-root .kdoors__chip[data-tone='warn'] {
+	border-color: rgba(255, 180, 84, 0.4);
+	color: #ffc677;
+}
+
+#kommando-root .kdoors__chip[data-tone='info'] {
+	border-color: rgba(94, 225, 230, 0.4);
+	color: #8ceaee;
+}
+
+#kommando-root .kdoors__detail {
+	padding: 0 12px 12px 26px;
+}
+
+#kommando-root .kdoors__facts {
+	margin: 0 0 10px;
+	padding: 0;
+	list-style: none;
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--kd-muted);
+}
+
+#kommando-root .kdoors__actions,
+#kommando-root .kdoors__secret {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 7px;
+}
+
+#kommando-root .kdoors__secret {
+	margin-top: 10px;
+	padding: 9px 11px;
+	border: 1px dashed rgba(61, 220, 151, 0.55);
+	border-radius: 11px;
+	font-size: 13px;
+}
+
+#kommando-root .kdoors__secret code {
+	font: 650 14px ui-monospace, SFMono-Regular, Menlo, monospace;
+	user-select: all;
+	overflow-wrap: anywhere;
+}
+
+#kommando-root .kdoors__toast {
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 9px 12px;
+	border: 1px solid rgba(61, 220, 151, 0.45);
+	border-radius: 11px;
+	background: rgba(61, 220, 151, 0.1);
+	font-size: 13px;
+}
+
+#kommando-root .kdoors__toast[data-tone='error'] {
+	border-color: rgba(255, 107, 125, 0.55);
+	background: rgba(255, 107, 125, 0.1);
+}
+
+/* Empty ------------------------------------------------------------- */
+
+#kommando-root .kdoors__blank {
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	padding: 24px;
+	text-align: center;
+}
+
+#kommando-root .kdoors__blankmark {
+	color: #3ddc97;
+	transform: scale(3);
+	margin-bottom: 26px;
+}
+
+#kommando-root .kdoors__lead {
+	margin: 0;
+	font-size: 20px;
+	font-weight: 700;
+}
+
+@media (max-width: 760px) {
+	#kommando-root.is-doors .kommando__dialog {
+		width: 100vw;
+		height: 100vh;
+		height: 100dvh;
+		margin: 0;
+	}
+
+	#kommando-root .kdoors__head {
+		padding: 10px 12px;
+		padding-top: max(10px, env(safe-area-inset-top));
+	}
+
+	#kommando-root .kdoors__body {
+		display: block;
+		overflow: auto;
+	}
+
+	#kommando-root .kdoors__side {
+		overflow: visible;
+		border-right: 0;
+		border-bottom: 1px solid var(--kd-line);
+		padding: 14px 12px;
+	}
+
+	#kommando-root .kdoors__answer {
+		font-size: 19px;
+	}
+
+	#kommando-root .kdoors__map {
+		max-height: none;
+	}
+
+	/* The picture shrinks to about two thirds here: keep its words readable. */
+	#kommando-root .kdoors__ringname { font-size: 16px; }
+	#kommando-root .kdoors__hubword { font-size: 14px; }
+
+	#kommando-root .kdoors__main {
+		padding: 12px;
+		padding-bottom: max(12px, env(safe-area-inset-bottom));
+	}
+
+	#kommando-root .kdoors__list {
+		overflow: visible;
+	}
+
+	#kommando-root .kdoors__detail {
+		padding-left: 12px;
+	}
+
+	#kommando-root .kdoors__toast {
+		position: sticky;
+		bottom: 8px;
+		background: #14291f;
+	}
+
+	#kommando-root .kdoors__toast[data-tone='error'] {
+		background: #2b151c;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#kommando-root .kdoors__dot {
+		transition: none;
+	}
+
+	#kommando-root .kdoors__halo,
+	#kommando-root .kdoors__map--sweep .kdoors__core {
+		animation: none;
+	}
+}

@@ -64,7 +64,7 @@ import {
 import { escapeHtml, forget, frecency, remember } from './ranking'
 import { parseAbout } from './parser'
 import { restoreTimers } from './timers'
-import type { ActionResult, FitView, AppContext, BootInfo, Item, Macro, MacroStep, OrbitPerson, OrbitView, ParamSpec, PreviewLine, TidyView, UnpackView } from './types'
+import type { ActionResult, DoorsView, FitView, AppContext, BootInfo, Item, Macro, MacroStep, OrbitPerson, OrbitView, ParamSpec, PreviewLine, TidyView, UnpackView } from './types'
 
 type RegisterableCommand = import('./global').KommandoCommand
 
@@ -95,6 +95,7 @@ interface State {
 	unpack: UnpackView | null
 	tidy: TidyView | null
 	fit: FitView | null
+	doors: DoorsView | null
 }
 
 const MAX_ITEMS = 40
@@ -113,6 +114,7 @@ const state: State = {
 	unpack: null,
 	tidy: null,
 	fit: null,
+	doors: null,
 }
 
 let boot: BootInfo | null = null
@@ -165,6 +167,7 @@ function build(): void {
 			<div class="kommando__unpack" id="kommando-unpack"></div>
 			<div class="kommando__tidy" id="kommando-tidy"></div>
 			<div class="kommando__fit" id="kommando-fit"></div>
+			<div class="kommando__doors" id="kommando-doors"></div>
 			<div class="kommando__body">
 				<div class="kommando__list" id="kommando-listbox" role="listbox" aria-label="${escapeHtml(t('kommando', 'Results'))}"></div>
 				<aside class="kommando__preview" id="kommando-preview"></aside>
@@ -232,6 +235,7 @@ async function open(): Promise<void> {
 	endUnpack()
 	endTidy()
 	endFit()
+	endDoors()
 	state.selected = 0
 	state.items = []
 	if (input) input.value = ''
@@ -282,6 +286,7 @@ function close(): void {
 		endUnpack()
 		endTidy()
 		endFit()
+		endDoors()
 	}, 160)
 	document.body.classList.remove('kommando-open')
 	lastFocused?.focus?.()
@@ -297,7 +302,7 @@ async function addEventsLater(): Promise<void> {
 	eventsAdded = true
 	try {
 		const items = await eventItems(boot)
-		if (!state.open || state.query !== '' || state.form || state.orbit || state.unpack || state.tidy || state.fit) return
+		if (!state.open || state.query !== '' || state.form || state.orbit || state.unpack || state.tidy || state.fit || state.doors || state.doors) return
 		state.items = [...state.items, ...items.slice(0, 6)]
 		state.filtered = state.items
 		render(false)
@@ -323,7 +328,7 @@ async function addPhpLater(): Promise<void> {
 				group: 'app',
 			})),
 		)
-		if (state.open && !state.form && !state.orbit && !state.unpack && !state.tidy && !state.fit && state.query === '') {
+		if (state.open && !state.form && !state.orbit && !state.unpack && !state.tidy && !state.fit && !state.doors && state.query === '') {
 			state.items = [...catalogItems(boot as BootInfo), ...appItems(boot as BootInfo), ...items]
 			state.filtered = state.items
 			render(false)
@@ -432,7 +437,7 @@ async function runSearch(query: string): Promise<void> {
 	} catch {
 		items = []
 	}
-	if (state.orbit || state.unpack || state.tidy || state.fit || (state.query !== query && state.query.trim() !== q)) return
+	if (state.orbit || state.unpack || state.tidy || state.fit || state.doors || (state.query !== query && state.query.trim() !== q)) return
 	state.items = items.slice(0, MAX_ITEMS)
 	state.filtered = state.items
 	state.loading = false
@@ -500,7 +505,7 @@ function prefixFor(query: string): string {
 /* ------------------------------------------------------------------ */
 
 function render(scroll = true): void {
-	if (state.unpack || state.tidy || state.fit) return
+	if (state.unpack || state.tidy || state.fit || state.doors || state.doors) return
 	// A command started from Orbit uses the normal form and confirmation; afterwards Orbit is back.
 	const orbit = state.orbit !== null && !state.editor && !state.form && !state.confirm
 	if (root && orbit !== root.classList.contains('is-orbit')) {
@@ -731,6 +736,13 @@ function onGlobalKeydown(event: KeyboardEvent): void {
 		}
 		return
 	}
+	if (state.doors) {
+		if (event.key === 'Escape') {
+			event.preventDefault()
+			state.doors.escape()
+		}
+		return
+	}
 	if (state.form) {
 		if (event.key === 'Enter' || event.key === 'Escape') {
 			event.preventDefault()
@@ -856,6 +868,10 @@ async function activate(): Promise<void> {
 		await openTidy(item.args?.folder ?? '')
 		return
 	}
+	if (item.id === 'action:doors') {
+		await openDoors(item.args?.filter ?? '')
+		return
+	}
 	if (item.id === 'action:fit') {
 		await openFit()
 		return
@@ -979,7 +995,7 @@ function loadOrbit(): Promise<void> {
 }
 
 /** One of the on-demand bundles: its script and its style sheet. */
-function loadExtra(name: 'orbit' | 'unpack' | 'tidy' | 'fit'): Promise<void> {
+function loadExtra(name: 'orbit' | 'unpack' | 'tidy' | 'fit' | 'doors'): Promise<void> {
 	return new Promise<void>((resolve, reject) => {
 		const self = (document.getElementById('kommando-palette-script') as HTMLScriptElement | null)?.src ?? ''
 		const base = self ? self.replace(/kommando-palette\.js.*$/, '') : generateUrl('/apps/kommando/js/')
@@ -1182,6 +1198,59 @@ function endTidy(): void {
 
 function leaveTidy(): void {
 	endTidy()
+	state.query = ''
+	if (input) input.value = ''
+	onQueryChanged()
+	input?.focus()
+}
+
+/* ------------------------------------------------------------------ */
+/* Open doors                                                          */
+/* ------------------------------------------------------------------ */
+
+let doorsBundle: Promise<void> | null = null
+
+async function openDoors(filter: string): Promise<void> {
+	const mount = root?.querySelector<HTMLElement>('#kommando-doors')
+	if (!mount || !input || state.doors) return
+	const back = state.query
+	try {
+		doorsBundle ??= loadExtra('doors').catch((error) => {
+			doorsBundle = null
+			throw error
+		})
+		await doorsBundle
+	} catch {
+		toast(t('kommando', 'Open doors could not be loaded'), true)
+		return
+	}
+	const create = window.__kommandoDoors
+	if (!create || !state.open || state.doors || state.query !== back) return
+	if (searchTimer !== null) window.clearTimeout(searchTimer)
+	const plain = { escape: false, sanitize: false } as { escape?: boolean }
+	root?.classList.add('is-doors')
+	state.doors = create({
+		mount,
+		filter,
+		locale: getLanguage().replace(/_/g, '-'),
+		t: (key, vars = {}) => t('kommando', key, vars, undefined, plain),
+		icon: (name) => groupSvg(name) ?? '',
+		url: (path) => generateUrl(path),
+		ocs: (path, method = 'GET', data) => ocs(path, {}, method, data),
+		leave: leaveDoors,
+	})
+	state.doors.focus()
+}
+
+function endDoors(): void {
+	if (!state.doors) return
+	state.doors.destroy()
+	state.doors = null
+	root?.classList.remove('is-doors')
+}
+
+function leaveDoors(): void {
+	endDoors()
 	state.query = ''
 	if (input) input.value = ''
 	onQueryChanged()

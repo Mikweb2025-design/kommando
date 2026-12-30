@@ -52,6 +52,7 @@ import {
 } from './parser'
 import { parseTidy } from './tidy-core'
 import { parseFit } from './fit-core'
+import { parseDoors } from './doors-core'
 import { fuzzyScore, highlight, recentIds } from './ranking'
 import { cancelTimer, formatRemaining, loadTimers, parseTimer, startTimer } from './timers'
 import type { AppContext, BootInfo, Item, OrbitAction, OrbitContext, ParamSpec, PreviewLine } from './types'
@@ -268,6 +269,7 @@ export function catalogItems(boot: BootInfo): Item[] {
 		unpackItem(),
 		tidyItem(),
 		fitItem(),
+		doorsItem(),
 		searchPeopleItem(),
 		boot.apps.spreed ? createRoomItem() : null,
 		mailComposeItem(),
@@ -774,6 +776,24 @@ export function fitItem(): Item {
 	}
 }
 
+export function doorsItem(filter = ''): Item {
+	return {
+		id: 'action:doors',
+		group: 'action',
+		title: filter ? t('kommando', 'Who can see “{filter}”?', { filter }) : t('kommando', 'Open doors'),
+		subtitle: t('kommando', 'Who can get at what you share: links without password or end date first'),
+		icon: '🚪',
+		args: { filter },
+		keywords: ['doors', 'share', 'shares', 'link', 'public', 'exposure', 'security', 'freigaben', 'türen', 'sicherheit', 'condivisioni', 'porte', 'sicurezza', 'partages', 'sécurité', 'compartidos', 'puertas'],
+		preview: [
+			{ label: t('kommando', 'Open doors'), value: t('kommando', 'Every share you made on one map, with the risky ones first'), tone: 'strong' },
+			{ label: t('kommando', 'Safety'), value: t('kommando', 'Nothing changes until you press a button. Ending dates and passwords can be undone.') },
+		],
+		run: async () => ({ message: 'Open Kommando and type “doors”' }),
+		weight: 55,
+	}
+}
+
 /** The commands Orbit offers, prefilled for one person and run through the usual preview and confirmation. */
 export function orbitActionItem(action: OrbitAction, context: OrbitContext, boot: BootInfo): Item {
 	const { person, token, title = '', body = '', preview = [] } = context
@@ -824,10 +844,10 @@ function helpItem(): Item {
 		id: 'action:help',
 		group: 'action',
 		title: 'Keyboard help and all commands',
-		subtitle: '? for help, > for commands, @ people, about <name>, fit, unpack, tidy <folder>, # Talk, / files, = calculator, ! AI',
+		subtitle: '? for help, > for commands, @ people, about <name>, doors, fit, unpack, tidy <folder>, # Talk, / files, = calculator, ! AI',
 		icon: '⌨️',
 		keywords: ['aiuto', 'help', 'hilfe', 'aide', 'ayuda', 'tasti', 'shortcut', 'comandi'],
-		run: async () => ({ message: 'Type > commands, @ people, about <name> for Orbit, unpack for pasted text, fit for your week, tidy <folder>, # Talk, / files, = calculator, ! AI' }),
+		run: async () => ({ message: 'Type > commands, @ people, about <name> for Orbit, unpack for pasted text, fit for your week, doors for your shares, tidy <folder>, # Talk, / files, = calculator, ! AI' }),
 		weight: 10,
 	}
 }
@@ -842,6 +862,8 @@ export function naturalLanguageItems(term: string, boot: BootInfo, _ctx: AppCont
 	const unpack = t.match(/^(?:unpack|auspacken|spacchetta|d[ée]baller|desempaquetar)(?:\s+([\s\S]+))?$/i)
 	if (unpack) return [unpackItem(unpack[1])]
 	if (parseFit(t)) return [fitItem()]
+	const doors = parseDoors(t)
+	if (doors !== null) return [doorsItem(doors)]
 	const tidy = parseTidy(t)
 	if (tidy !== null) return [tidyItem(tidy)]
 	const parsed = parseCommand(t, new Date())

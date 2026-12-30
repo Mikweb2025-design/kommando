@@ -175,6 +175,25 @@ export interface FitView {
 	destroy: () => void
 }
 
+export interface DoorsHost {
+	mount: HTMLElement
+	/** Prefilled "who can see" filter. */
+	filter: string
+	locale: string
+	t: (text: string, vars?: Record<string, string | number>) => string
+	icon: (name: string) => string
+	url: (path: string) => string
+	/** The OCS API with the person's own permissions; rejects on an error answer. */
+	ocs: (path: string, method?: 'GET' | 'PUT' | 'DELETE', data?: Record<string, unknown>) => Promise<unknown>
+	leave: () => void
+}
+
+export interface DoorsView {
+	focus: () => void
+	escape: () => void
+	destroy: () => void
+}
+
 export interface TidyView {
 	focus: () => void
 	/** Escape pressed while the focus was outside the card. */

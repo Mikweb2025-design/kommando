@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0 – 2026-12-30
+
+### Added
+- **Open doors: who can get at what you share.** Type `doors` (`offene Türen`, `porte aperte`, `portes ouvertes`, `puertas abiertas`) or `who can see Anna` (`wer sieht`, `chi vede`). Every share you made appears on one map with you in the middle: people here inside, email and other servers further out, anyone with the link on the outer ring. Links without password and end date are red and listed first.
+- Each share says what is missing (password, end date), what a visitor may do, and whether the content **changed after you shared it**.
+- **Close the doors from there:** end date for one link or for all endless ones at once, password, view only, all with undo. Stopping a share asks twice and cannot be undone. Nothing changes without a click.
+- Filter by person, group or file. Only your own shares are listed; members of a shared group or team are not looked up, and reshares by others are not shown.
+- German and Italian translations. New `js/kommando-doors.js`, loaded on first use. Only the official sharing API with your own permissions; no new server route, no database migration.
+
 ## 0.9.0 – 2026-12-26
 
 ### Added

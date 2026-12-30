@@ -43,6 +43,8 @@ declare global {
 		/** Set by the Orbit bundle once it is loaded. */
 		/** Set by the Unpack bundle once it is loaded. */
 		__kommandoUnpack?: (host: import('./types').UnpackHost) => import('./types').UnpackView
+		/** Set by the Open doors bundle once it is loaded. */
+		__kommandoDoors?: (host: import('./types').DoorsHost) => import('./types').DoorsView
 		/** Set by the Fit bundle once it is loaded. */
 		__kommandoFit?: (host: import('./types').FitHost) => import('./types').FitView
 		/** Set by the Tidy bundle once it is loaded. */
